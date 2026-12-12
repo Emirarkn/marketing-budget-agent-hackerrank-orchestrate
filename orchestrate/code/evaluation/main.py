@@ -295,6 +295,8 @@ def eval_case(req, row):
         for c in props:
             if zero_ok and c.get("arms") and named not in c["arms"][0]:
                 fails.append("decision: the test targets %s, but the request names %s" % (re.search(r"ad_\d+", c["arms"][0]).group(), named))
+        if not zero_ok and parsed["creative_recommendations_json"]:
+            fails.append("decision: the note allows a creative test only for %s at a settled zero, but a creative recommendation is given" % named)
         for cr in parsed["creative_recommendations_json"]:
             if zero_ok and isinstance(cr, dict) and cr.get("ad_variant_id") != named:
                 fails.append("decision: creative recommendation is for %s, but the request names %s" % (cr.get("ad_variant_id"), named))

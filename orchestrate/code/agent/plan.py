@@ -65,6 +65,8 @@ def build_row(tools, req, ctx=None):
             for k, v in P.reason_test_terms(l["reason"]).items():
                 terms.setdefault(k, v)
         props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q), timing, brief, cond_ad))
+    if cond_ad and not cond_ok:
+        crec, segs = None, []  # the note allows a follow-up creative test only for the named ad, and only at a settled zero
     if widened and crec and props and not (props[0].get("fits_budget", True) and props[0].get("fits_deadline", True)):
         crec, segs = None, []  # a test that cannot run this flight gets no creative recommendation
     comparisons = [{k: v for k, v in c.items() if not k.startswith("_")} for c in comps] + props

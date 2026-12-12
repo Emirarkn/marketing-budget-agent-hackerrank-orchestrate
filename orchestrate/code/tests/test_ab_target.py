@@ -26,6 +26,7 @@ class AbTarget(unittest.TestCase):
                 continue
             pending += 1
             self.assertFalse([c for c in json.loads(rows[cid]["comparisons_json"]) if c["status"] == "proposed"], cid)
+            self.assertEqual(json.loads(rows[cid]["creative_recommendations_json"]), [], cid)  # no creative test while the named ad is pending
         self.assertEqual(pending, 10)
 
 
