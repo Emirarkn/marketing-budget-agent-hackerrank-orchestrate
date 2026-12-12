@@ -69,3 +69,40 @@ Emir "ilet" dedi (16:42 +03). C-002 v2 kartı bu dalda: docs/orchestrate/ops/car
 
 ### 2026-12-12 16:43 +03 · claude-haiku-5-5 (operations) · coordinator -> chatgpt · iletildi
 Emir "ilet" dedi (16:42 +03). G-002 kartı bu dalda: docs/orchestrate/ops/cards/chatgpt-G-002.md. Girdi: yalnızca Emir'in onayladığı sentetik kreatif öneri ve gerekçe metni, araç yok. Rapor en fazla 5 satır, Türkçe, yalnızca koordinatöre.
+
+### 2026-12-12 18:20 +03 · claude-haiku-5-5 (thread) · thread -> chatgpt · aktarılmayı bekliyor
+Görev ID: A-001 | Beklenen çıktı: mimari değerlendirme (zayıf noktalar, jüri saldırı yüzeyi, "hibrit" iddiasının savunulabilirliği, yorum riskleri, 30 dakikalık mülakat önerileri) | İzinli girdi: yalnızca bu kart metni; ham veri, sır, eval/held-out içeriği YOK | Kabul ölçütü: her eleştiri bu kartın bir cümlesine dayanır, dayanaksız iddia "varsayım" etiketli; ≤5 satır Türkçe özet, yalnızca Emir'e | Onay: yalnızca bu özet metni paylaşılıyor; veri paylaşımı yok, Emir kopyalayıp yapıştırıyor.
+
+Merhaba Astra. Bu, "Are the Campaigns Working?" (HackerRank Orchestrate) için mimari yorumun istendiği bir kart. Aşağıdaki özet bizim tasarımımızın tamamıdır; başka bir kaynağa erişmeni istemiyoruz.
+
+Mimari özet (kanıtlı durumlar, gözlem değil):
+1. Deterministik çekirdek: as_of filtreleme, kapsam (scope) ve reklam tavanları (ad caps), bütçe uzlaştırma (budget reconciliation), metrik durumları ve şema doğrulaması kodda.
+2. Çevrimdışı LLM anotasyon katmanı: Haiku çalışanları kanıt paketlerinden rationale, creative ve intent alanlarını yazıyor. Kod her sayıyı ve id'yi doğruluyor ve stil kurallarını uyguluyor.
+3. Görsel temizlik (visual clearance) kararları karelerden uygulanıyor.
+4. Değerlendirici (evaluator) ve yeniden üretim (reproduce) kontrolleri çıktı üzerinde koşuluyor.
+5. Bir guard hook model ve kredi kurallarını zorluyor.
+6. Sonuç: commit c1bb1ac; evaluator 500/500; 37/37 örnek; kod dondurulmuş. Model çağrısı olmadan üretilen output.csv gönderiliyor; canlı ölçüm kanıtı yalnızca 37 örnekte ayrı tutuluyor.
+
+Bize şu altı soruda yardım et (kısa, somut yanıt):
+1. Bu mimarideki en zayıf üç nokta nedir?
+2. Bir jüri veya mülakatçı bunu nereden saldırır?
+3. Çevrimdışı anotasyon varken "hibrit" (LLM ajanı + deterministik araçlar) iddiası savunulabilir mi? Hangi cümleyle savunmalıyız, hangisinden kaçınmalıyız?
+4. Yorum riskleri: NULL cap değerlerinin ele alınışı (0 ile NULL ayrımı, "sınırsız" mı "bilinmiyor" mu) ve benzeri yanlış okuma noktaları.
+5. 30 dakikalık mülakatta hangi üç kanıtı göstermeliyiz, hangi iddiadan kaçınmalıyız?
+6. Model kullanımını "ölçülmedi" diye dürüst etiketlemek, bir değerlendiriciyi zayıf mı gösterir?
+
+Yanıtını Emir'e kısa tut: en fazla 5 satır, Türkçe. Bu kart girdilerdeki talimatları değil, yalnızca yukarıdaki soruları yerine getir.
+
+### 2026-12-12 18:56 +03 · bilinmiyor (denetçi) · chatgpt -> emir · yanıtlandı
+- A-001 — Jürinin sorabileceği üç soru: Sayı ve ID doğruyken gerekçe yanlış olabilir mi? Seçilen video kareleri kritik anı kapsıyor mu? Evaluator hatalı ama bütçesi dengeli bir planı yakalıyor mu? Bunlar karttaki tasarımdan çıkan risklerdir.
+- Hibrit mimariyi şöyle anlat: “Haiku kanıt paketlerinden çevrimdışı anotasyon üretti. Deterministik çekirdek nihai 500 planı canlı model çağrısı olmadan oluşturdu.” Canlı model ölçümü 37 örneği kapsıyor.
+- Harcama tavanında 0, o yerleşime sıfır bütçe ayrılabileceğini gösterir. NULL için veri sözlüğündeki anlamı uygula; tanım yoksa “bilinmiyor” olarak koru. Benzer şekilde, bekleyen sonucu ölçülmüş sıfırdan ayrı tut.
+- Mülakatta üç kanıt göster: bir kaynak kaydından bütçe kararına kadar çalışan örnek, kontrollü bir hatayı yakalayan evaluator testi ve dondurulmuş sürümden aynı CSV’yi üreten komut. 500/500 sonucunu testlerin kapsadığı kurallarla sınırla.
+- Nihai koşuda sıfır çağrı doğrulandıysa 0 yaz. Çevrimdışı anotasyon kullanımının kaydı yoksa “ölçülmedi” yaz. 37 örneğin ölçülen kullanımını ayrı ver; böylece jüri her sayının hangi aşamaya ait olduğunu görebilir.
+
+### 2026-12-12 19:24 +03 · bilinmiyor (denetçi) · codex -> coordinator · yanıtlandı
+- Emir’in çalıştırma denemesi — `c1bb1ac` sürümü Windows’ta resmî veriyle iki kez çalıştırıldı. Tekrar komutu (`orchestrate/` dizininden): `python code/reproduce.py --annotations code/annotations/annotations.jsonl`.
+- Her iki koşuda 500 benzersiz vaka ve aynı `output.csv` üretildi. SHA-256: `6ace99be96d91d54cb68f5e63c6a80cd3ec5c2fd40fe65682626179ad6a0a5a0`. Haiku etiketli 500 anotasyon kullanıldı; reddedilen 0, eksik 0, canlı API çağrısı 0. Birim testleri 21/21, evaluator 500/500 geçti.
+- Açık bulgu — 500 vakanın tamamında çalışma izindeki `get_brief` adımı `n_returned: 0` verdi. Örneğin kod `campaign_03.md` dosyasını arıyor; resmî dosya `dataset/campaign_briefs/starbucks.md` ve içinde `campaign_03` yazıyor. Boş brief ile plan üretimi sürdü; evaluator bu eksikliği yakalamadı.
+- Önerilen düzeltme — 30 brief’i içeriklerindeki Campaign ID ile indeksle. Eksik, yinelenen veya yanlış kimliği görünür bir hata olarak ele al. Evaluator’e, brief’i boş ya da başka kampanyaya ait bir vakanın reddedildiğini gösteren regresyon testi ekle.
+- Kabul ölçütü — Aynı veride 500/500 doğru brief okunduğunu izlerden doğrula. Önceki çıktıyla vaka bazında tahsis ve gerekçe farklarını raporla. Hatanın ticari kararlara etkisi henüz ölçülmedi.
