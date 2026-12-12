@@ -8,7 +8,7 @@ import json, os, time, urllib.request, urllib.error
 
 API_URL = os.environ.get("ORCH_API_URL", "https://api.anthropic.com/v1/messages")
 KEY_VARS = ("ORCHESTRATE_API_KEY", "ANTHROPIC_API_KEY")
-DEFAULT_MODEL = os.environ.get("ORCH_MODEL", "claude-opus-5-5")
+DEFAULT_MODEL = os.environ.get("ORCH_MODEL", "claude-sonnet-5-5")
 # USD per 1M tokens (input, output, cache read, cache write 5m). List prices as cached 2026-11-03.
 PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20, 5.0), "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
           "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125), "claude-fable-5-2": (8.0, 40.0, 0.20, 10.0)}

@@ -24,10 +24,10 @@ Hybrid design: deterministic tools and code decide, a Claude agent explains and 
 - Validation in code: dollar amounts and every `ad_/scope_/delivery_/...` id in the text must appear in FACTS; the creative `source_id` must be in `allowed_source_ids` (cited segment or ad ids are added to `evidence_refs_json` with a code-written detail). One rejection gets an `is_error` tool result so the model can correct itself; a second failure, an API error or a missing key keeps the templated rationale. Allocations and metrics are asserted untouched by a unit test.
 - Creative approvals: clearance dates in visible `ad_limits` reasons are parsed in code and compared with the decision deadline (`creative_clearance_checked_in_code`); the prompt tells the model to propose only approved changes.
 - Intent cross-check: the model's reading (creative / new test / completed analysis) is stored in each trace beside the regex reading; disagreements are visible but the regex still decides what is produced.
-- API: stdlib `urllib` client (`agent/llm.py`), no SDK to install. Key from `ORCHESTRATE_API_KEY`, falling back to `ANTHROPIC_API_KEY`; never logged or cached. Default model `claude-opus-5-5`, `--effort medium`; Sonnet/Haiku 5.5 via `--model`.
+- API: stdlib `urllib` client (`agent/llm.py`), no SDK to install. Key from `ORCHESTRATE_API_KEY`, falling back to `ANTHROPIC_API_KEY`; never logged or cached. Default model `claude-sonnet-5-5` (or `claude-haiku-5-5`), `--effort medium`. Opus is never used (coordinator only). Any model run needs `--approved-by-emir`, set only after Emir approved the run and a cost estimate; without `--model` nothing is called.
 
-Reproduce (one command, regenerates `output.csv`, both reports and traces; add `--model claude-opus-5-5` for the Claude layer, needs the key and network):
-`python3 code/reproduce.py --model claude-opus-5-5 --effort medium`
+Reproduce (one command, regenerates `output.csv`, both reports and traces; add `--model claude-sonnet-5-5 --approved-by-emir` for the Claude layer, needs approval, the key and network):
+`python3 code/reproduce.py --model claude-sonnet-5-5 --approved-by-emir --effort medium`
 Without `--model` the run is deterministic and makes 0 model calls.
 Reports: `evaluation/evaluation.md` (one verdict per case, with reason and relevant steps) and `evaluation/usage_report.md` (real per-call counters from `usage_ledger.jsonl`, prices checked against the pricing page). Transcript bundle: `python3 code/export_transcript.py`.
 

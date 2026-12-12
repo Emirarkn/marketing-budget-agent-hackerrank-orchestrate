@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One command: regenerate output.csv, run the independent evaluator, write both reports.
-python3 code/reproduce.py [--model claude-opus-5-5] [--effort medium]   (no --model = deterministic only, 0 calls)
+python3 code/reproduce.py [--model claude-sonnet-5-5 --approved-by-emir] [--effort medium]   (no --model = deterministic only, 0 calls)
 Requires the dataset at ./dataset (or ORCH_DATASET). With --model, ORCHESTRATE_API_KEY (or ANTHROPIC_API_KEY) must be set."""
 import os, subprocess, sys
 

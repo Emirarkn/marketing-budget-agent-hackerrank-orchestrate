@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 code/main.py [--cases sample|scored] [--only case_01] [--out PATH] [--traces DIR]
-       [--model claude-opus-5-5] [--effort medium] [--workers 6] [--no-cache] [--ledger PATH]
+       [--model claude-sonnet-5-5|claude-haiku-5-5 --approved-by-emir] [--effort medium] [--workers 6] [--no-cache] [--ledger PATH]
 Without --model the run is fully deterministic (0 model calls)."""
 import argparse, json, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -22,9 +22,14 @@ def main():
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--approved-by-emir", action="store_true", help="required with --model: set only after Emir approved this run and its cost estimate")
     ap.add_argument("--ledger")
     a = ap.parse_args()
     T0 = time.perf_counter()
+    if a.model and not a.approved_by_emir:
+        sys.exit("refusing to call a model: --model needs --approved-by-emir (prior approval plus a cost estimate)")
+    if a.model and not any(x in a.model for x in ("sonnet", "haiku")):
+        sys.exit("only Sonnet or Haiku models may be used (Opus is coordinator-only)")
     f = "sample_marketing_requests.csv" if a.cases == "sample" else "marketing_requests.csv"
     reqs = read_requests(os.path.join(DATASET, f))
     if a.only:
