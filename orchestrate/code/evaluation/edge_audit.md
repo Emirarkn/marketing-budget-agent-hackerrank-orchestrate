@@ -15,7 +15,15 @@ Independent of agent code; reads dataset + output.csv. Rows listed below passed 
 - shared caps with dated values checked: 18
 - shared-cap cases: 18
 
-No flagged rows.
+## budget left although a passing pair has cap headroom (check min outcomes, shared cap, block, alternatives) (6)
+
+- case_103 left $22; ad_54@scope_1115 headroom $22
+- case_188 left $32; ad_33@scope_1156 headroom $32
+- case_236 left $25; ad_12@scope_1179 headroom $25
+- case_513 left $135; ad_102@scope_1323 headroom $135
+- case_614 left $19; ad_23@scope_1373 headroom $19
+- case_625 left $27; ad_75@scope_1375 headroom $27
+
 
 ## Rules the 37 worked samples do not exercise (cannot be confirmed against an answer key)
 

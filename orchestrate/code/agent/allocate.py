@@ -1,6 +1,42 @@
 """Eligibility, caps, ranking, fill. Pure functions, no I/O."""
 import math
+import re
 from . import parse_request as P
+
+CROSS_CHECK = "Cross-check this unit"
+_REQ = re.compile(r"requires the shipped creative to use (.+?)\.(?:\s|$)")
+_GENERIC = {"a", "an", "the", "and", "or", "with", "no", "of", "to", "for", "in", "on", "only", "creative", "wording", "copy",
+            "visual", "message", "video", "still", "text", "proof", "focused", "based"}
+
+
+def _words(text):
+    return re.findall(r"[a-z0-9]+", (text or "").lower())
+
+
+def required_creative(question):
+    m = _REQ.search(question or "")
+    return m.group(1) if m else None
+
+
+def creative_mismatch(pairs, req):
+    """Ad ids whose copy, CTA and media name clearly fit the question's required creative worse than a sibling ad.
+    Text evidence only; a tie or weak match returns nothing (no filter), so visual-only requirements stay with the model/annotation layer."""
+    need = required_creative(req["question"])
+    if not need:
+        return set()
+    toks = {w for w in _words(need) if w not in _GENERIC}
+    ads = {}
+    for p in pairs:
+        a = p.get("ad")
+        if a and a["ad_source"] == "campaign" and a["campaign_id"] == req["campaign_id"] and p["scope"]["eligible"] == 1:
+            have = set(_words(" ".join([a["ad_copy"] or "", a["cta"] or "", (a["media_path"] or "").rsplit("/", 1)[-1].rsplit(".", 1)[0]])))
+            ads[a["ad_id"]] = len(toks & have)
+    if len(ads) < 2:
+        return set()
+    top = max(ads.values())
+    if top < 2:
+        return set()
+    return {ad for ad, n in ads.items() if n < top}
 
 
 def context(req, limits):
@@ -14,6 +50,8 @@ def context(req, limits):
         if k not in eff or (l["effective_on"], l["reported_on"], l["limit_id"]) > (eff[k]["effective_on"], eff[k]["reported_on"], eff[k]["limit_id"]):
             eff[k] = l
     ctx["limits"] = eff
+    # a unit whose in-force sign-off row only says "cross-check this unit" is not cleared to book
+    ctx["uncleared"] = {k for k, l in eff.items() if (l["reason"] or "").startswith(CROSS_CHECK)}
     for (s, ad), l in eff.items():
         c = P.reason_contribution(l["reason"])
         if c is not None and ad not in ctx["contrib"]:
@@ -51,7 +89,9 @@ def qualifies(p, req, ctx):
           and p["ad"]["campaign_id"] == req["campaign_id"]
           and p["out_status"] == "confirmed" and p["outcomes"] and p["outcomes"] > 0
           and p["outcomes"] >= ctx["min_outcomes"]
-          and p["sec_status"] == "confirmed" and p["meets"] is True)
+          and p["sec_status"] == "confirmed" and p["meets"] is True
+          and (p["scope_id"], p["ad_id"]) not in ctx["uncleared"]
+          and p["ad_id"] not in req.get("_creative_bad", ()))
     if ok and req["objective"] == "net_value":
         n = net(p, req, ctx)
         ok = n is not None and n > 0
@@ -109,6 +149,10 @@ def why_not(p, req, ctx):
     """One short reason a limit-passing pair was not funded, or None."""
     if p["meets"] is not True or p["out_status"] != "confirmed":
         return None
+    if (p["scope_id"], p["ad_id"]) in ctx["uncleared"]:
+        return "its sign-off row is only a cross-check flag against the signed conditions, so the unit is not cleared to book"
+    if p["ad_id"] in req.get("_creative_bad", ()):
+        return "its copy and media do not match the required creative (%s)" % required_creative(req["question"])
     if p["outcomes"] is not None and p["outcomes"] < ctx["min_outcomes"]:
         return "only %d confirmed outcomes, below the required %d" % (p["outcomes"], ctx["min_outcomes"])
     if req["objective"] == "net_value":

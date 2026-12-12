@@ -20,6 +20,7 @@ def build_row(tools, req, ctx=None):
     req = dict(req)
     req["_contrib"] = A.context(req, limits)["contrib"]
     pairs = build_pairs(tools, req, scopes)
+    req["_creative_bad"] = A.creative_mismatch(pairs, req)
     alloc, left = A.allocate(pairs, limits, req)
     shown = [p for p in pairs if p["scope"]["eligible"] == 1 and p["ad"] and p["ad"]["ad_source"] == "campaign"
              and p["ad"]["campaign_id"] == req["campaign_id"]]
