@@ -26,8 +26,8 @@ def test_prices(q):
         or re.search(r"\$(\d+(?:\.\d+)?)[- ]per[- ]arm", q, re.I)
     if m:
         out["per_arm"] = float(m.group(1))
-    f = re.search(r"\$(\d+(?:\.\d+)?)[^.$]{0,30}(?:one-time|setup|set-up|production|fee)", q, re.I) \
-        or re.search(r"(?:one-time|setup|set-up|production|fee)[^.$]{0,30}\$(\d+(?:\.\d+)?)", q, re.I)
+    f = re.search(r"(?:one-time|setup|set-up|production|fee)[^.$]{0,30}\$(\d+(?:\.\d+)?)", q, re.I) \
+        or re.search(r"\$(\d+(?:\.\d+)?)\s*(?:one-time|setup|set-up|production|fee)", q, re.I)
     if f:
         out["fee"] = float(f.group(1))
     return out

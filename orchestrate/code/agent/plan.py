@@ -1,9 +1,11 @@
 """Turns evidence into one output row. Deterministic; a model can be layered on rationale/creative later."""
 import json
+import re
 from . import allocate as A, comparisons as C, creative as CR
 from .evidence import build_pairs
 from .metrics import metric_row, fmt_money, num
 from . import parse_request as P
+from . import timeline as T
 from .parse_request import wants_test, wants_creative, fmt_date
 
 HEADER = ["case_id", "allocations_json", "unallocated_budget_usd", "decision_metrics_json",
@@ -26,6 +28,13 @@ def build_row(tools, req, ctx=None):
              and p["ad"]["campaign_id"] == req["campaign_id"]]
     shown.sort(key=lambda p: (p["scope_id"], p["ad_id"]))
     metrics = [metric_row(p, req) for p in shown]
+    mctx = A.context(req, limits)
+    if req["objective"] == "net_value" and mctx["alternatives"]:  # full-budget reservation: report the projected net, not the historical one
+        for row, p in zip(metrics, shown):
+            n = A.net(p, req, mctx)
+            if n is not None:
+                row["primary"]["value"] = num(round(n, 2))
+                row["primary"]["status"] = "projected"
     rollout = sum(a["allocation_usd"] for a in alloc)
     deliveries_by_id = {d["delivery_id"]: d for p in pairs for d in p["deliveries"]}
     comps = C.analyzed(tools, req, deliveries_by_id)
@@ -45,12 +54,14 @@ def build_row(tools, req, ctx=None):
     cond_ok = True
     if cond_ad:
         cond_ok = any(p["ad_id"] == cond_ad and p["out_status"] == "confirmed" and p["outcomes"] == 0 for p in shown)
-    if (wants_test(q) or P.draft_question(q)) and cond_ok:
+    timing = T.plan(req, limits, round(float(req["budget_usd"]) - rollout, 2))
+    asks_test = wants_test(q) or bool(P.draft_question(q)) or (timing is not None and re.search(r"\b(test|experiment|A/B|trial|arms|result)\b", q, re.I))
+    if asks_test and cond_ok:
         terms = {}
         for l in limits:
             for k, v in P.reason_test_terms(l["reason"]).items():
                 terms.setdefault(k, v)
-        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q)))
+        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q), timing))
     comparisons = [{k: v for k, v in c.items() if not k.startswith("_")} for c in comps] + props
     refs = _refs(req, alloc, shown, limits, comps, segs, crec, scopes)
     rationale = _rationale(req, alloc, left, shown, scopes, comps, props, crec, A.context(req, limits))
@@ -166,7 +177,8 @@ def _rationale(req, alloc, left, shown, scopes, comps, props, crec, ctx):
             if req["objective"] == "cost_per_outcome":
                 prim = "%s per outcome" % fmt_money(p["primary_value"])
             elif req["objective"] == "net_value":
-                prim = "net value %s" % fmt_money(p["primary_value"])
+                n = A.net(p, req, ctx) if ctx["alternatives"] else None
+                prim = ("projected net value %s at the reservation price" % fmt_money(round(n, 2))) if n is not None else "net value %s" % fmt_money(p["primary_value"])
             else:
                 prim = "most outcomes"
             funded.append("%s in %s %s (%d confirmed outcomes on %s spend, %s, %s; %s; %s)" % (
@@ -215,6 +227,10 @@ def _rationale(req, alloc, left, shown, scopes, comps, props, crec, ctx):
                 " (short by %s)" % fmt_money(t["shortfall_usd"]) if t.get("shortfall_usd") else ""))
         else:
             out.append("A one-element test on %s is proposed; it does not change today's allocation." % t["varied"][0])
+        if "fits_deadline" in t:
+            out.append("Result date %s against the %s deadline (%s): %s.%s" % (
+                fmt_date(t["earliest_result_date"]), fmt_date(t["result_deadline"]), t["timing_basis"],
+                "it settles in time" if t["fits_deadline"] else "it does not settle in time", (" " + t["blocker"] + ".") if t.get("blocker") else ""))
     return " ".join(out)
 
 

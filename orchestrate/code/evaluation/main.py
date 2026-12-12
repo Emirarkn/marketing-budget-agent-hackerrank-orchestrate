@@ -2,7 +2,7 @@
 """Independent evaluator. Reads only the dataset and the predictions (never the agent code).
 python3 code/evaluation/main.py --pred output.csv --requests dataset/marketing_requests.csv [--gold dataset/sample_output.csv] [--report PATH] [--usage PATH]
 Checks per case: contract, evidence (refs exist, visible at as_of), reasoning (metrics recomputed from raw rows), decision (eligibility, caps, budget, limit)."""
-import argparse, csv, json, os, re, sqlite3, sys
+import math, argparse, csv, json, os, re, sqlite3, sys
 from fractions import Fraction
 
 DS = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "dataset"))
@@ -169,7 +169,14 @@ def eval_case(req, row):
             if req["objective"] == "max_confirmed_outcomes" and pr.get("value") != n_out:
                 fails.append("reasoning: %s/%s outcomes %s != %d" % (ad, sc, pr.get("value"), n_out))
             if req["objective"] == "net_value":
-                exp = n_out * (contrib.get(ad, float(req["outcome_value_usd"] or 0)) - float(req["incentive_cost_usd"] or 0)) - spend
+                unit = contrib.get(ad, float(req["outcome_value_usd"] or 0)) - float(req["incentive_cost_usd"] or 0)
+                if re.search(r"full-budget alternatives?|use at most one", req["question"], re.I) and (sc, ad) in lim_rows and spend:
+                    price = lim_rows[(sc, ad)]  # reservation: project whole outcomes at the price, then subtract the price
+                    exp = math.floor(price * n_out / spend + 1e-9) * unit - price
+                    if pr.get("status") != "projected":
+                        fails.append("reasoning: %s/%s reservation primary must have status projected" % (ad, sc))
+                else:
+                    exp = n_out * unit - spend
                 if abs(float(pr.get("value") or 1e9) - exp) > 0.011:
                     fails.append("reasoning: %s/%s net value %s != %.2f" % (ad, sc, pr.get("value"), exp))
         elif pr.get("status") == "confirmed":

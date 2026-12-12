@@ -9,8 +9,15 @@ _GENERIC = {"a", "an", "the", "and", "or", "with", "no", "of", "to", "for", "in"
             "visual", "message", "video", "still", "text", "proof", "focused", "based"}
 
 
+def _stem(w):
+    for suf in ("ing", "ed", "es", "s", "e"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[: -len(suf)]
+    return w
+
+
 def _words(text):
-    return re.findall(r"[a-z0-9]+", (text or "").lower())
+    return [_stem(w) for w in re.findall(r"[a-z0-9]+", (text or "").lower())]
 
 
 def required_creative(question):
@@ -24,7 +31,7 @@ def creative_mismatch(pairs, req):
     need = required_creative(req["question"])
     if not need:
         return set()
-    toks = {w for w in _words(need) if w not in _GENERIC}
+    toks = {w for w in _words(need) if w not in {_stem(g) for g in _GENERIC}}
     ads = {}
     for p in pairs:
         a = p.get("ad")
@@ -83,8 +90,18 @@ def net(p, req, ctx):
     return p["outcomes"] * (v - inc) - p["spend"]
 
 
+def scope_budget(p, ctx):
+    """Scope-level ceiling. A NULL scope cap means no scope-level ceiling: then only a signed in-force ad limit can authorise
+    spend (no signed ceiling at all = nothing authorised). Interpretation: the spec does not define NULL; no sample has one."""
+    cap = p["scope"]["max_spend_usd"]
+    if cap is not None:
+        return cap
+    l = ctx["limits"].get((p["scope_id"], p["ad_id"]))
+    return float("inf") if l is not None and l["max_spend_usd"] else 0
+
+
 def qualifies(p, req, ctx):
-    ok = (p["scope"]["eligible"] == 1 and (p["scope"]["max_spend_usd"] or 0) > 0
+    ok = (p["scope"]["eligible"] == 1 and scope_budget(p, ctx) > 0
           and p["ad"] is not None and p["ad"]["ad_source"] == "campaign"
           and p["ad"]["campaign_id"] == req["campaign_id"]
           and p["out_status"] == "confirmed" and p["outcomes"] and p["outcomes"] > 0
@@ -106,7 +123,12 @@ def rank_key(req, ctx):
         if ctx["alternatives"]:
             return lambda p: (-net(p, req, ctx), p["ad_id"], p["scope_id"])
         return lambda p: (-net(p, req, ctx) / p["spend"], p["ad_id"], p["scope_id"])
-    return lambda p: (-p["outcomes"], p["spend"] / max(p["outcomes"], 1), p["ad_id"], p["scope_id"])
+    def proj(p):
+        l = ctx["limits"].get((p["scope_id"], p["ad_id"]))
+        if l is not None and P.reason_indivisible(l["reason"]) and l["max_spend_usd"] and p["spend"]:
+            return math.floor(l["max_spend_usd"] * p["outcomes"] / p["spend"] + 1e-9)  # whole block at its signed amount, rounded down
+        return p["outcomes"]
+    return lambda p: (-proj(p), p["spend"] / max(p["outcomes"], 1), p["ad_id"], p["scope_id"])
 
 
 def allocate(pairs, limits, req):
@@ -120,7 +142,7 @@ def allocate(pairs, limits, req):
         s = p["scope_id"]
         if ctx["alternatives"] and out:
             break
-        sl = scope_left.setdefault(s, p["scope"]["max_spend_usd"])
+        sl = scope_left.setdefault(s, scope_budget(p, ctx))
         l = ctx["limits"].get((s, p["ad_id"]))
         cap = min(left, sl)
         if l is not None and l["max_spend_usd"] is not None:
