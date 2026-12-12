@@ -60,7 +60,7 @@ def make_facts(row, ctx, brief):
         "funded": row["allocations_json"], "unallocated_usd": row["unallocated_budget_usd"],
         "decision_metrics": row["decision_metrics_json"],
         "visible_limits": [{k: l[k] for k in ("limit_id", "ad_id", "scope_id", "max_spend_usd", "remaining_capacity", "effective_on", "reason")} for l in ctx["limits"]],
-        "creative_clearance_checked_in_code": clearance_notes(ctx["limits"], req["decision_deadline"]),
+        "creative_clearance_by_deadline": clearance_notes(ctx["limits"], req["decision_deadline"]),
         "comparisons": row["comparisons_json"],
         "deterministic_rationale": row["rationale"],
         "deterministic_creative": row["creative_recommendations_json"],

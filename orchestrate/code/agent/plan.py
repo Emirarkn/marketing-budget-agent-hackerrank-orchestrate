@@ -209,11 +209,16 @@ def _rationale(req, alloc, left, shown, scopes, comps, props, crec, ctx):
             why.append("%s in %s has no confirmed outcome count (%s)" % (p["ad_id"], w, ", ".join(o["report_id"] for o in p["out_reports"]) or "no report"))
     if why:
         out.append("Not funded: " + "; ".join(why[:5]) + ".")
+    funded_scopes = {a["scope"]["scope_id"] for a in alloc}
     inel = [s["scope_id"] for s in scopes if s["eligible"] == 0]
-    zero = [s["scope_id"] for s in scopes if s["eligible"] == 1 and (s["max_spend_usd"] or 0) == 0]
-    if inel or zero:
-        out.append("Not bookable: %s." % ", ".join(
-            ["%s (ineligible)" % x for x in inel[:3]] + ["%s (zero cap)" % x for x in zero[:3]]) + (" and %d more" % (len(inel) + len(zero) - 6) if len(inel) + len(zero) > 6 else ""))
+    capped0 = [s["scope_id"] for s in scopes if s["eligible"] == 1 and s["max_spend_usd"] == 0 and s["scope_id"] not in funded_scopes]
+    # no recorded scope cap and no signed ad limit for any ad there: nothing authorises spend (not the same as a cap of $0)
+    nocap = [s["scope_id"] for s in scopes if s["eligible"] == 1 and s["max_spend_usd"] is None and s["scope_id"] not in funded_scopes
+             and not any(k[0] == s["scope_id"] and l["max_spend_usd"] for k, l in ctx["limits"].items())]
+    bits = ["%s (ineligible)" % x for x in inel[:3]] + ["%s (spending cap of $0)" % x for x in capped0[:3]] + ["%s (no spending cap or signed limit on record)" % x for x in nocap[:3]]
+    if bits:
+        total = len(inel) + len(capped0) + len(nocap)
+        out.append("Not available to book: %s." % ", ".join(bits[:6]) + (" and %d more" % (total - 6) if total > 6 else ""))
     if left > 0 and alloc:
         out.append("%s stays unallocated: each funded placement is at the limit shown and no other placement qualifies." % fmt_money(left))
     elif left > 0:
