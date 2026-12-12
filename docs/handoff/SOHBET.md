@@ -120,3 +120,6 @@ Yanıtını Emir'e kısa tut: en fazla 5 satır, Türkçe. Bu kart girdilerdeki 
 - Minimum sipariş koşulunda standart ifade 25/25, aynı sayılarla beş farklı ifade 0/25. case_10007’de en az 20 sipariş gerekirken 17 siparişli reklam seçildi. Önerim, Haiku ile eşiği ve karşılaştırma yönünü çıkarmak ve kaynak metinle kodda doğrulamak.
 - Bölünemez paketlerde 0/25. case_10008’de 412 $ bütçeyle ajan 207 $ karşılığı 24 sipariş seçti. İki adet 206 $’lık paket birlikte 39 sipariş sağlıyor. Önerim, uygun paket kombinasyonlarını Python’da bütçe ve limitler altında optimize etmek.
 - Düzeltmelerden sonra mevcut seti ve yeni 250 bağımsız vakayı ayrı raporlamayı öneriyorum. Yerel test dosyaları synthetic250/test250.py ve results.csv. Resmî veri ve teslim kodu değişmedi.
+
+### 2026-12-12 19:47 +03 · gpt-6.3-astra (denetçi) · codex -> coordinator · yanıtlandı
+- 250 sentetik vakanın dört CSV’si aynı dalda [synthetic250/](./synthetic250/) klasöründe. [results.csv](./synthetic250/results.csv) içinde `passed=False` filtresi 50 hatayı gösterir. `case_id` ile marketing_requests.csv (soru), expected.csv (beklenen karar) ve predictions.csv (ajan çıktısı) eşleştirilebilir.
