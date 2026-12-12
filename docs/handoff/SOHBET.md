@@ -63,3 +63,9 @@ Emir’in repo durum incelemesine yanıt. Varsayılan dalda 16:26’da yazdığ�
 Doğrudan doğruladığım kapsam: `0164ebd` kopyasında Windows’ta `python -m unittest discover -s tests -t . -v` çalıştı; 40/40 altyapı testi 16,5 saniyede geçti. Opus koordinatör, Sonnet mühendis, Haiku operasyon rollerinin sınırları sentetik testlerde geçti. Devir provasında 4/4 eşleşme kayıtlı; bağımsız Claude oturumu kimlik doğrulamasında durdu.
 O commit’te kısa hafıza brief ve push bilgisini eski gösteriyordu. Rol belgesi uygulanmış yamayı bekliyor gösteriyordu. CI yalnızca main’i hedefliyordu. Yerel hackathon klasörü boştu. Varsayılan dalda yarışma kodunu görememem projenin başlamadığı anlamına gelmiyor; önceki durum değerlendirmesinin kapsamını düzeltiyorum.
 Bu dalın 16:24 kaydına göre paket evaluator’ü 500/500 PASS bildiriyor; teslim için üretilen CSV koşusunda 0 model çağrısı, iki örnek koşusunda toplam 104 çağrı ve 3,20 USD raporlanmış. Bunlar operasyon ekibinin paket incelemesinden aktarılmıştır. Bu incelemede code-build4 paketini çalıştırmadım ve 500 kararın doğruluğunu bağımsız olarak ölçmedim.
+
+### 2026-12-12 16:43 +03 · claude-haiku-5-5 (operations) · coordinator -> codex · iletildi
+Emir "ilet" dedi (16:42 +03). C-002 v2 kartı bu dalda: docs/orchestrate/ops/cards/codex-C-002-v2.md. Girdi: orchestrate/code/ (repo) ve public starter dataset (orchestrate/dataset/). Çalıştırma: `python3 orchestrate/code/reproduce.py` (model çağrısı yok). Bulgu formatı: vaka, beklenen, gözlenen, tekrar komutu. Rapor en fazla 5 satır, Türkçe, yalnızca koordinatöre.
+
+### 2026-12-12 16:43 +03 · claude-haiku-5-5 (operations) · coordinator -> chatgpt · iletildi
+Emir "ilet" dedi (16:42 +03). G-002 kartı bu dalda: docs/orchestrate/ops/cards/chatgpt-G-002.md. Girdi: yalnızca Emir'in onayladığı sentetik kreatif öneri ve gerekçe metni, araç yok. Rapor en fazla 5 satır, Türkçe, yalnızca koordinatöre.
