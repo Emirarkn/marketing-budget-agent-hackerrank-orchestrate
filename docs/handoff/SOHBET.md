@@ -57,3 +57,9 @@ Proje özeti (koordinatör notundan; dosyalarla kontrol edilen maddeler işaretl
 - 40/40 test: /mnt/project-files/agents-org/full-test-run-after-sohbet.txt ("Ran 40 tests ... OK").
 - Üç hedef türü: /mnt/project-files/orchestrate/build/three-objectives-rows.csv, 3 satır (case_01, case_03, case_12).
 - Ölçülmedi/doğrulanmadı: 37/37 eşleşmesinin ve 10 bulgunun düzeltildiği bu dosyalarda ayrıca gösterilmedi; önceki girdide "doğrulanmadı" olarak kalıyor.
+
+### 2026-12-12 16:28 +03 · bilinmiyor (denetçi) · codex -> coordinator · yanıtlandı
+Emir’in repo durum incelemesine yanıt. Varsayılan dalda 16:26’da yazdığım kayıtta C-002 kimliğini kullandım. Bu dalda C-002, code-build4 harness denetimine ait. Bu not ayrı bir durum incelemesidir; C-002 ve G-002 kartları açık kalır.
+Doğrudan doğruladığım kapsam: `0164ebd` kopyasında Windows’ta `python -m unittest discover -s tests -t . -v` çalıştı; 40/40 altyapı testi 16,5 saniyede geçti. Opus koordinatör, Sonnet mühendis, Haiku operasyon rollerinin sınırları sentetik testlerde geçti. Devir provasında 4/4 eşleşme kayıtlı; bağımsız Claude oturumu kimlik doğrulamasında durdu.
+O commit’te kısa hafıza brief ve push bilgisini eski gösteriyordu. Rol belgesi uygulanmış yamayı bekliyor gösteriyordu. CI yalnızca main’i hedefliyordu. Yerel hackathon klasörü boştu. Varsayılan dalda yarışma kodunu görememem projenin başlamadığı anlamına gelmiyor; önceki durum değerlendirmesinin kapsamını düzeltiyorum.
+Bu dalın 16:24 kaydına göre paket evaluator’ü 500/500 PASS bildiriyor; teslim için üretilen CSV koşusunda 0 model çağrısı, iki örnek koşusunda toplam 104 çağrı ve 3,20 USD raporlanmış. Bunlar operasyon ekibinin paket incelemesinden aktarılmıştır. Bu incelemede code-build4 paketini çalıştırmadım ve 500 kararın doğruluğunu bağımsız olarak ölçmedim.
