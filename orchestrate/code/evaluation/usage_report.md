@@ -10,7 +10,7 @@ Total tokens: 0 (input incl. cache 0, output 0). Average per request: 0 tokens, 
 
 No model was called.
 
-Wall clock 0.70 s (deterministic only).
+Wall clock 0.66 s (deterministic only).
 
 Reliability: model output used in 0 of 500 cases; 0 fell back to the templated rationale; 0 API errors; 0 validator rejections (each gets one corrective retry). Cache hits in this run: 0 (cached cases are not re-billed and are not in the counters above).
 

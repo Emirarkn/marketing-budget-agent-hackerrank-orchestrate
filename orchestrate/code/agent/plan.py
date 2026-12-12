@@ -6,6 +6,7 @@ from .evidence import build_pairs
 from .metrics import metric_row, fmt_money, num
 from . import parse_request as P
 from . import timeline as T
+from . import clearances as CLR
 from .parse_request import wants_test, wants_creative, fmt_date
 
 HEADER = ["case_id", "allocations_json", "unallocated_budget_usd", "decision_metrics_json",
@@ -23,6 +24,7 @@ def build_row(tools, req, ctx=None):
     req["_contrib"] = A.context(req, limits)["contrib"]
     pairs = build_pairs(tools, req, scopes)
     req["_creative_bad"] = A.creative_mismatch(pairs, req)
+    req["_visual_bad"] = CLR.not_cleared(cid, {p["ad_id"] for p in pairs})
     alloc, left = A.allocate(pairs, limits, req)
     shown = [p for p in pairs if p["scope"]["eligible"] == 1 and p["ad"] and p["ad"]["ad_source"] == "campaign"
              and p["ad"]["campaign_id"] == req["campaign_id"]]

@@ -108,7 +108,8 @@ def qualifies(p, req, ctx):
           and p["outcomes"] >= ctx["min_outcomes"]
           and p["sec_status"] == "confirmed" and p["meets"] is True
           and (p["scope_id"], p["ad_id"]) not in ctx["uncleared"]
-          and p["ad_id"] not in req.get("_creative_bad", ()))
+          and p["ad_id"] not in req.get("_creative_bad", ())
+          and p["ad_id"] not in req.get("_visual_bad", ()))
     if ok and req["objective"] == "net_value":
         n = net(p, req, ctx)
         ok = n is not None and n > 0
@@ -173,6 +174,8 @@ def why_not(p, req, ctx):
         return None
     if (p["scope_id"], p["ad_id"]) in ctx["uncleared"]:
         return "its sign-off row is only a cross-check flag against the signed conditions, so the unit is not cleared to book"
+    if p["ad_id"] in req.get("_visual_bad", ()):
+        return "the footage that played is not cleared by the signed handoff (%s)" % req["_visual_bad"][p["ad_id"]]
     if p["ad_id"] in req.get("_creative_bad", ()):
         return "its copy and media do not match the required creative (%s)" % required_creative(req["question"])
     if p["outcomes"] is not None and p["outcomes"] < ctx["min_outcomes"]:
