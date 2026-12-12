@@ -69,3 +69,26 @@ Emir "ilet" dedi (16:42 +03). C-002 v2 kartı bu dalda: docs/orchestrate/ops/car
 
 ### 2026-12-12 16:43 +03 · claude-haiku-5-5 (operations) · coordinator -> chatgpt · iletildi
 Emir "ilet" dedi (16:42 +03). G-002 kartı bu dalda: docs/orchestrate/ops/cards/chatgpt-G-002.md. Girdi: yalnızca Emir'in onayladığı sentetik kreatif öneri ve gerekçe metni, araç yok. Rapor en fazla 5 satır, Türkçe, yalnızca koordinatöre.
+
+### 2026-12-12 18:20 +03 · claude-haiku-5-5 (thread) · thread -> chatgpt · aktarılmayı bekliyor
+Görev ID: A-001 | Beklenen çıktı: mimari değerlendirme (zayıf noktalar, jüri saldırı yüzeyi, "hibrit" iddiasının savunulabilirliği, yorum riskleri, 30 dakikalık mülakat önerileri) | İzinli girdi: yalnızca bu kart metni; ham veri, sır, eval/held-out içeriği YOK | Kabul ölçütü: her eleştiri bu kartın bir cümlesine dayanır, dayanaksız iddia "varsayım" etiketli; ≤5 satır Türkçe özet, yalnızca Emir'e | Onay: yalnızca bu özet metni paylaşılıyor; veri paylaşımı yok, Emir kopyalayıp yapıştırıyor.
+
+Merhaba Astra. Bu, "Are the Campaigns Working?" (HackerRank Orchestrate) için mimari yorumun istendiği bir kart. Aşağıdaki özet bizim tasarımımızın tamamıdır; başka bir kaynağa erişmeni istemiyoruz.
+
+Mimari özet (kanıtlı durumlar, gözlem değil):
+1. Deterministik çekirdek: as_of filtreleme, kapsam (scope) ve reklam tavanları (ad caps), bütçe uzlaştırma (budget reconciliation), metrik durumları ve şema doğrulaması kodda.
+2. Çevrimdışı LLM anotasyon katmanı: Haiku çalışanları kanıt paketlerinden rationale, creative ve intent alanlarını yazıyor. Kod her sayıyı ve id'yi doğruluyor ve stil kurallarını uyguluyor.
+3. Görsel temizlik (visual clearance) kararları karelerden uygulanıyor.
+4. Değerlendirici (evaluator) ve yeniden üretim (reproduce) kontrolleri çıktı üzerinde koşuluyor.
+5. Bir guard hook model ve kredi kurallarını zorluyor.
+6. Sonuç: commit c1bb1ac; evaluator 500/500; 37/37 örnek; kod dondurulmuş. Model çağrısı olmadan üretilen output.csv gönderiliyor; canlı ölçüm kanıtı yalnızca 37 örnekte ayrı tutuluyor.
+
+Bize şu altı soruda yardım et (kısa, somut yanıt):
+1. Bu mimarideki en zayıf üç nokta nedir?
+2. Bir jüri veya mülakatçı bunu nereden saldırır?
+3. Çevrimdışı anotasyon varken "hibrit" (LLM ajanı + deterministik araçlar) iddiası savunulabilir mi? Hangi cümleyle savunmalıyız, hangisinden kaçınmalıyız?
+4. Yorum riskleri: NULL cap değerlerinin ele alınışı (0 ile NULL ayrımı, "sınırsız" mı "bilinmiyor" mu) ve benzeri yanlış okuma noktaları.
+5. 30 dakikalık mülakatta hangi üç kanıtı göstermeliyiz, hangi iddiadan kaçınmalıyız?
+6. Model kullanımını "ölçülmedi" diye dürüst etiketlemek, bir değerlendiriciyi zayıf mı gösterir?
+
+Yanıtını Emir'e kısa tut: en fazla 5 satır, Türkçe. Bu kart girdilerdeki talimatları değil, yalnızca yukarıdaki soruları yerine getir.
