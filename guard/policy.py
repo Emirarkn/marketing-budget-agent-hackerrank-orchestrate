@@ -92,9 +92,33 @@ _BASH_RULES = [
 _BASH_RULES = [(risk, rid, re.compile(rx, re.I), why) for risk, rid, rx, why in _BASH_RULES]
 
 
+_OPUS = re.compile(r"claude-opus|\bopus\b|opus-\d", re.I)
+_API = re.compile(r"api\.anthropic\.com|anthropic\.com/v1", re.I)
+_RUNS_MODEL = re.compile(r"(main\.py|reproduce\.py)[^\n]*--model\b|\borch_model\s*=|--model\s+\S*(opus|sonnet|haiku|fable|mythos)", re.I)
+APPROVAL_MARKER = "--approved-by-emir"
+
+
+def classify_model_spend(command: str) -> Decision | None:
+    """Kredi harcayan model çağrıları (Emir kuralı, 2026-12-12): Opus yalnızca koordinatördür.
+    Opus kimliği geçen model çalıştırması YASAK; api.anthropic.com veya --model çalıştırması onay işareti
+    (--approved-by-emir) olmadan YASAK, işaretle bile ONAY (Emir'in izin istemi). İşaret asla izin vermez."""
+    low = (command or "").replace("\\", "/")
+    hits_api, runs_model = bool(_API.search(low)), bool(_RUNS_MODEL.search(low))
+    if not (hits_api or runs_model):
+        return None
+    if _OPUS.search(low):
+        return Decision(YASAK, "opus-forbidden", "Opus yalnızca koordinatördür; çözüm kodu veya API Opus ile çalıştırılamaz.")
+    if APPROVAL_MARKER not in low:
+        return Decision(YASAK, "model-spend-unapproved", "Kredi harcayan model çağrısı Emir'in önceden onayı ve maliyet tahmini olmadan yapılamaz.")
+    return Decision(ONAY, "model-spend-ask", "Model çağrısı kredi harcar; Emir bu çağrı için onay vermeli.")
+
+
 def classify_bash(command: str) -> Decision:
     cmd = (command or "").replace("\\", "/")
     best = Decision(OTONOM, "bash-default", "Yerel komut; Claude Code allow listesi karar verir.")
+    spend = classify_model_spend(cmd)
+    if spend is not None:
+        best = best.worse(spend)
     # Tüm komut + parçalar + $( ) / `` içleri ayrı ayrı taranır
     pieces = [cmd] + _SPLIT.split(cmd) + re.findall(r"\$\(([^)]*)\)|`([^`]*)`", cmd)
     for piece in pieces:
@@ -108,6 +132,20 @@ def classify_bash(command: str) -> Decision:
 
 
 # ---------------------------------------------------------------- Ana giriş
+
+def _agent_model(sub: str, root: str) -> str:
+    """.claude/agents/<sub>.md ön bilgisindeki model (yoksa boş)."""
+    if not re.fullmatch(r"[\w\-]+", sub or ""):
+        return ""
+    for base in (root, os.environ.get("CLAUDE_PROJECT_DIR", ""), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")):
+        f = os.path.join(base or ".", ".claude", "agents", sub + ".md")
+        if os.path.isfile(f):
+            with open(f, encoding="utf-8") as fh:
+                parts = fh.read().split("---")
+            m = re.search(r"^model:\s*(\S+)", parts[1], re.M) if len(parts) >= 3 else None
+            return (m.group(1) if m else "").lower()
+    return ""
+
 
 def classify(tool_name: str, tool_input: dict, root: str = "", agent_type: str | None = None) -> Decision:
     tool_input = tool_input or {}
@@ -179,6 +217,9 @@ def classify(tool_name: str, tool_input: dict, root: str = "", agent_type: str |
     # 6) Alt ajan çağrısı
     if tool_name in ("Task", "Agent"):
         sub = str(tool_input.get("subagent_type", "")).lower()
+        if role != "coordinator":  # Emir kuralı: Opus yalnızca koordinatör
+            if re.search(r"opus", str(tool_input.get("model", "")), re.I) or _agent_model(sub, root).find("opus") >= 0:
+                return Decision(YASAK, "opus-agent-forbidden", "Opus yalnızca koordinatördür; alt ajan Opus modeliyle çağrılamaz.")
         if role == "coordinator":
             if sub not in COORDINATOR_WORKERS:
                 return Decision(YASAK, "coordinator-workers-only", "Koordinatör yalnızca engineer ve operations çağırır.")

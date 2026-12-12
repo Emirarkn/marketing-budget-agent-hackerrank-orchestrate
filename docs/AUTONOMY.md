@@ -75,3 +75,6 @@ Gerçek Claude Code'da onay, hook'un `ask` kararıyla açılan izin istemidir; i
 | Kişisel hesapta private repo için branch protection / ruleset | Ücretli plan gerektirebilir | GitHub'da doğrulanmadı (protection API bu oturumda 403 döndü) |
 | Actions varsayılan token izni | Read | GitHub'da doğrulanmadı; workflow kendisi `contents: read` istiyor |
 | Claude GitHub uygulamasının yazma izni | Gerekmiyorsa yalnızca okuma | GitHub'da doğrulanmadı |
+
+## Model harcaması (Emir kuralı, 2026-12-12)
+Opus yalnızca koordinatördür: Opus ile alt ajan çağrısı ve Opus kimliğiyle çözüm/API çalıştırması YASAK. `api.anthropic.com` çağrısı veya `--model` çalıştırması `--approved-by-emir` işareti olmadan YASAK; işaretle bile ONAY (Emir izin istemi) döner, işaret izin vermez. Kurallar: `guard/policy.py` (`opus-agent-forbidden`, `opus-forbidden`, `model-spend-unapproved`, `model-spend-ask`), testler: `tests/security/test_model_spend.py`.
