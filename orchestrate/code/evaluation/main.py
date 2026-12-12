@@ -47,6 +47,61 @@ def meets(rate_num, rate_den, op, lim):
     return r <= lim if op == "<=" else r >= lim
 
 
+def _qualifying_candidates(req, scopes, lim_rows, min_out):
+    """Eligible (ad, scope) pairs with confirmed outcomes, a passing confirmed secondary and signed room."""
+    out = []
+    as_of = req["as_of"]
+    lim = Fraction(str(req["secondary_limit_pct"]))
+    for sc, srow in scopes.items():
+        if srow["eligible"] != 1:
+            continue
+        ads = {r["ad_id"] for r in q("delivery_report", "select distinct ad_id from delivery_report where scope_id=? and delivery_date<=?", (sc, as_of))}
+        for ad in sorted(ads):
+            a = q("ads", "select * from ads where ad_id=?", (ad,))
+            if not a or a[0]["ad_source"] != "campaign" or a[0]["campaign_id"] != req["campaign_id"]:
+                continue
+            room = lim_rows.get((sc, ad), 1e18 if srow["max_spend_usd"] is None else srow["max_spend_usd"])
+            if (sc, ad) not in lim_rows and srow["max_spend_usd"] is None:
+                continue
+            if room is not None and room <= 0:
+                continue
+            n_out, pend, num, den = 0, False, 0, 0
+            for d in q("delivery_report", "select * from delivery_report where scope_id=? and ad_id=? and delivery_date<=?", (sc, ad, as_of)):
+                o = q("outcome_reports", "select * from outcome_reports where delivery_id=? and event=? and reported_on<=? order by reported_on desc limit 1", (d["delivery_id"], req["success_event"], as_of))
+                s = q("secondary_reports", "select * from secondary_reports where delivery_id=? and metric=? and reported_on<=? order by reported_on desc limit 1", (d["delivery_id"], req["secondary_metric"], as_of))
+                if not o or o[0]["count"] is None or not s or s[0]["numerator"] is None:
+                    pend = True
+                else:
+                    n_out += o[0]["count"]; num += s[0]["numerator"]; den += s[0]["denominator"]
+            if not pend and den and n_out > max(0, min_out - 1) and meets(num, den, req["secondary_operator"], lim):
+                out.append("%s/%s" % (ad, sc))
+    return out
+
+
+def _nums(text):
+    return {round(float(x.replace(",", "")), 2) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", str(text))}
+
+
+def _allowed_numbers(req, row, scopes, lim_rows):
+    allowed = _nums(req["question"]) | _nums(req["budget_usd"]) | _nums(req["secondary_limit_pct"])
+    for c in ("allocations_json", "unallocated_budget_usd", "decision_metrics_json", "creative_recommendations_json", "comparisons_json", "evidence_refs_json"):
+        allowed |= _nums(row[c])
+    for sc in scopes:
+        allowed |= _nums(scopes[sc].get("max_spend_usd") or "")
+        for l in q("ad_limits", "select * from ad_limits where scope_id=? and reported_on<=?", (sc, req["as_of"])):
+            allowed |= _nums(l["max_spend_usd"] if l["max_spend_usd"] is not None else "") | _nums(l["reason"] or "")
+        for d in q("delivery_report", "select * from delivery_report where scope_id=? and delivery_date<=?", (sc, req["as_of"])):
+            allowed |= _nums(d["spend_usd"])
+    for a in q("ads", "select * from ads where campaign_id=?", (req["campaign_id"],)):
+        allowed |= _nums(" ".join(str(v) for k, v in a.items() if k != "media_path"))
+    for sc in scopes:
+        for d in q("delivery_report", "select delivery_id from delivery_report where scope_id=?", (sc,)):
+            for v in q("video_segment_metrics", "select * from video_segment_metrics where delivery_id=? and reported_on<=?", (d["delivery_id"], req["as_of"])):
+                allowed |= _nums(" ".join(str(x) for x in v.values()))
+    allowed |= {round(float(req["budget_usd"]) - sum(float(a["allocation_usd"]) for a in json.loads(row["allocations_json"])), 2)}
+    return allowed
+
+
 def eval_case(req, row):
     fails, notes = [], []
     cid = req["case_id"]
@@ -191,6 +246,58 @@ def eval_case(req, row):
                 fails.append("reasoning: %s/%s meets_limit %s != %s" % (ad, sc, se.get("meets_limit"), exp_meets))
             if se.get("value") is None or abs(float(se["value"]) - 100.0 * num / den) > 0.011:
                 fails.append("reasoning: %s/%s secondary value %s != %.2f" % (ad, sc, se.get("value"), 100.0 * num / den))
+    # --- stricter checks (T-ENG-17)
+    q_ = req["question"]
+    for k, m in met.items():
+        ad, sc = k
+        dels = q("delivery_report", "select * from delivery_report where scope_id=? and ad_id=? and delivery_date<=?", (sc, ad, as_of)) if sc else []
+        sp_pend = False
+        for d in dels:
+            s_ = q("secondary_reports", "select * from secondary_reports where delivery_id=? and metric=? and reported_on<=? order by reported_on desc limit 1", (d["delivery_id"], req["secondary_metric"], as_of))
+            if not s_ or s_[0]["numerator"] is None:
+                sp_pend = True
+        se = m.get("secondary", {})
+        if sp_pend and (se.get("value") is not None or se.get("status") == "confirmed"):
+            fails.append("reasoning: %s/%s secondary is pending at as_of but a value/confirmed status is reported (pending must stay null)" % k)
+        pr = m.get("primary", {})
+        if any(not q("outcome_reports", "select 1 from outcome_reports where delivery_id=? and event=? and reported_on<=? and count is not null", (d["delivery_id"], req["success_event"], as_of)) for d in dels) and pr.get("value") is not None and pr.get("status") == "confirmed":
+            fails.append("reasoning: %s/%s primary has a value although an outcome report is pending" % k)
+    if not parsed["allocations_json"]:
+        cand = _qualifying_candidates(req, scopes, lim_rows, min_out)
+        justified = re.search(r"net value|negative|loss|cross-check|not cleared|clearance|required (?:creative|artwork|media)|does not (?:match|use)|ineligible|pending", row["rationale"], re.I)
+        if cand and not justified:
+            fails.append("decision: whole budget left unallocated although %s qualifies (confirmed outcomes, secondary within limit, signed room)" % cand[0])
+    if not parsed["allocations_json"] and re.match(r"\s*(fund|commit|book|reserve|lead with|keep the rollout)\b", row["rationale"], re.I):
+        fails.append("reasoning: the rationale says funds are committed but nothing is allocated; the unallocated budget has no stated reason")
+    if not parsed["allocations_json"] and not re.search(r"\b(not|no|neither|cannot|can't|ineligible|pending|unavailable|without|none|hold)\b", row["rationale"], re.I):
+        fails.append("reasoning: nothing is funded but the rationale states no reason")
+    # numbers claimed in the rationale must exist in the row, the request or the case's own evidence
+    allowed = _allowed_numbers(req, row, scopes, lim_rows)
+    for pct in re.findall(r"(\d+(?:\.\d+)?)\s*%", row["rationale"]):
+        if round(float(pct), 2) not in allowed:
+            fails.append("reasoning: rationale cites %s%%, which is not in the row, the request or the case's evidence" % pct)
+    for usd in re.findall(r"\$\s?(\d[\d,]*(?:\.\d+)?)", row["rationale"]):
+        if round(float(usd.replace(",", "")), 2) not in allowed:
+            fails.append("reasoning: rationale cites $%s, which is not in the row, the request or the case's evidence" % usd)
+    # creative: a proposed test needs its creative recommendation; a named zero-count ad is the test target
+    props = [c for c in parsed["comparisons_json"] if isinstance(c, dict) and c.get("status") == "proposed"]
+    if props and not parsed["creative_recommendations_json"] and not any(isinstance(c, dict) and c.get("status") == "analyzed" for c in parsed["comparisons_json"]) \
+            and props[0].get("fits_budget", True) and props[0].get("fits_deadline", True):
+        fails.append("reasoning: a test that can run is proposed but its creative recommendation is missing")
+    mz = re.search(r"follow-up creative test for (ad_\d+) only if the current cohort has a settled count of zero", q_, re.I)
+    if mz:
+        named = mz.group(1)
+        zero_ok = any(m_.get("qualifying_outcomes") == 0 and m_.get("primary", {}).get("status") != "pending" and k_[0] == named for k_, m_ in met.items())
+        if zero_ok and not props:
+            fails.append("decision: %s has a settled count of zero but no test is proposed" % named)
+        if not zero_ok and props:
+            fails.append("decision: a test is proposed although %s has no settled count of zero" % named)
+        for c in props:
+            if zero_ok and c.get("arms") and named not in c["arms"][0]:
+                fails.append("decision: the test targets %s, but the request names %s" % (re.search(r"ad_\d+", c["arms"][0]).group(), named))
+        for cr in parsed["creative_recommendations_json"]:
+            if zero_ok and isinstance(cr, dict) and cr.get("ad_variant_id") != named:
+                fails.append("decision: creative recommendation is for %s, but the request names %s" % (cr.get("ad_variant_id"), named))
     # --- decision optimality: any better qualifying pair left unfunded while room remained is flagged as a note, not a failure
     # --- evidence refs exist and were visible
     refs = parsed["evidence_refs_json"]
@@ -355,7 +462,8 @@ def main():
         open(a.report, "w", encoding="utf-8", newline="\n").write(text)
     print(out[4] if global_fail else out[3])
     print([o for o in out if o.startswith("Summary") or o.startswith("Allocation + ")])
-    sys.exit(0 if not global_fail else 1)
+    n_fail = sum(1 for _c, f, _w in verdicts if f)
+    sys.exit(0 if not global_fail and not n_fail else 1)
 
 
 if __name__ == "__main__":

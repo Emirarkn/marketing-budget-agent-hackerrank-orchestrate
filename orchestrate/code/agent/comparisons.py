@@ -100,7 +100,7 @@ def brief_terms(brief):
     return out
 
 
-def proposed(req, funded, rollout_total, creative, ab_done, terms=None, hypothesis=None, timing=None, brief=None):
+def proposed(req, funded, rollout_total, creative, ab_done, terms=None, hypothesis=None, timing=None, brief=None, named_ad=None):
     """A single proposed test. `creative` is the creative recommendation dict or None."""
     budget = float(req["budget_usd"])
     avail = round(budget - rollout_total, 2)
@@ -111,7 +111,7 @@ def proposed(req, funded, rollout_total, creative, ab_done, terms=None, hypothes
     for k, v in (terms or {}).items():
         if prices.get(k) is None:
             prices[k] = v
-    ad = creative["ad_variant_id"] if creative else (funded[0]["ad_variant_id"] if funded else None)
+    ad = creative["ad_variant_id"] if creative else (named_ad or (funded[0]["ad_variant_id"] if funded else None))
     element = creative["element"] if creative else "primary copy"
     lim = req["secondary_limit_pct"]
     op = "at or below" if req["secondary_operator"] == "<=" else "at or above"

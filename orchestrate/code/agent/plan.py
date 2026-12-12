@@ -43,8 +43,15 @@ def build_row(tools, req, ctx=None):
     q = req["question"]
     funded_pairs = [a["_pair"] for a in alloc]
     crec, segs = None, []
-    if wants_creative(q) or (wants_test(q) and not comps):
-        base = _creative_base(funded_pairs, shown, req)
+    timing = T.plan(req, limits, round(float(req["budget_usd"]) - rollout, 2))
+    asks_test = wants_test(q) or bool(P.draft_question(q)) or (timing is not None and re.search(r"\b(test|experiment|A/B|trial|arms|result)\b", q, re.I))
+    cond_ad = P.zero_count_condition(q)
+    cond_ok = True
+    if cond_ad:
+        cond_ok = any(p["ad_id"] == cond_ad and p["out_status"] == "confirmed" and p["outcomes"] == 0 for p in shown)
+    widened = not (wants_creative(q) or (wants_test(q) and not comps))
+    if wants_creative(q) or ((wants_test(q) or asks_test) and not comps):
+        base = _creative_base(funded_pairs, shown, req, cond_ad if cond_ok else None)
         if base:
             vids = tools.get_video_segments([d["delivery_id"] for d in base["deliveries"]])
             by = {}
@@ -52,18 +59,14 @@ def build_row(tools, req, ctx=None):
                 by.setdefault(s["delivery_id"], []).append(s)
             crec, segs = CR.recommend(base["ad"], by, base["deliveries"])
     props = []
-    cond_ad = P.zero_count_condition(q)
-    cond_ok = True
-    if cond_ad:
-        cond_ok = any(p["ad_id"] == cond_ad and p["out_status"] == "confirmed" and p["outcomes"] == 0 for p in shown)
-    timing = T.plan(req, limits, round(float(req["budget_usd"]) - rollout, 2))
-    asks_test = wants_test(q) or bool(P.draft_question(q)) or (timing is not None and re.search(r"\b(test|experiment|A/B|trial|arms|result)\b", q, re.I))
     if asks_test and cond_ok:
         terms = {}
         for l in limits:
             for k, v in P.reason_test_terms(l["reason"]).items():
                 terms.setdefault(k, v)
-        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q), timing, brief))
+        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q), timing, brief, cond_ad))
+    if widened and crec and props and not (props[0].get("fits_budget", True) and props[0].get("fits_deadline", True)):
+        crec, segs = None, []  # a test that cannot run this flight gets no creative recommendation
     comparisons = [{k: v for k, v in c.items() if not k.startswith("_")} for c in comps] + props
     refs = _refs(req, alloc, shown, limits, comps, segs, crec, scopes)
     rationale = _rationale(req, alloc, left, shown, scopes, comps, props, crec, A.context(req, limits))
@@ -89,8 +92,10 @@ def build_row(tools, req, ctx=None):
     return row
 
 
-def _creative_base(funded, shown, req):
-    ps = funded or [p for p in shown if p["out_status"] == "confirmed"]
+def _creative_base(funded, shown, req, named_ad=None):
+    # A question that names the ad to test ("test for ad_N only if ...") decides the target, not the funded ad.
+    named = [p for p in shown if named_ad and p["ad_id"] == named_ad]
+    ps = named or funded or [p for p in shown if p["out_status"] == "confirmed"]
     if not ps:
         ps = shown
     if not ps:
