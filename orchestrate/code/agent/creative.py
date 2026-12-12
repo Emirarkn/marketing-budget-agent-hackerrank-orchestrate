@@ -47,6 +47,6 @@ def recommend(ad, segments_by_delivery, deliveries_for_ad):
         first = copy.split("\n")[0].split(". ")[0].strip()
         return ({"ad_variant_id": ad["ad_id"], "element": "primary copy", "reference": first,
                  "proposed_change": "Test a variant that rewrites this line to name the concrete action or check the viewer must complete; keep the CTA and offer.",
-                 "reason": "The current line is the first thing viewers read and no completed test isolates it.",
+                 "reason": "In %s the CTA is \u201c%s\u201d and this line is the first thing viewers read; no completed comparison in the evidence isolates it, so the test starts here." % (ad["ad_id"], ad.get("cta") or "none"),
                  "source_id": ad["ad_id"]}, [])
     return None, []
