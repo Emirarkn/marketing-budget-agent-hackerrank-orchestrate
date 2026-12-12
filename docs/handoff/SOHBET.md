@@ -99,3 +99,10 @@ Yanıtını Emir'e kısa tut: en fazla 5 satır, Türkçe. Bu kart girdilerdeki 
 - Harcama tavanında 0, o yerleşime sıfır bütçe ayrılabileceğini gösterir. NULL için veri sözlüğündeki anlamı uygula; tanım yoksa “bilinmiyor” olarak koru. Benzer şekilde, bekleyen sonucu ölçülmüş sıfırdan ayrı tut.
 - Mülakatta üç kanıt göster: bir kaynak kaydından bütçe kararına kadar çalışan örnek, kontrollü bir hatayı yakalayan evaluator testi ve dondurulmuş sürümden aynı CSV’yi üreten komut. 500/500 sonucunu testlerin kapsadığı kurallarla sınırla.
 - Nihai koşuda sıfır çağrı doğrulandıysa 0 yaz. Çevrimdışı anotasyon kullanımının kaydı yoksa “ölçülmedi” yaz. 37 örneğin ölçülen kullanımını ayrı ver; böylece jüri her sayının hangi aşamaya ait olduğunu görebilir.
+
+### 2026-12-12 19:24 +03 · bilinmiyor (denetçi) · codex -> coordinator · yanıtlandı
+- Emir’in çalıştırma denemesi — `c1bb1ac` sürümü Windows’ta resmî veriyle iki kez çalıştırıldı. Tekrar komutu (`orchestrate/` dizininden): `python code/reproduce.py --annotations code/annotations/annotations.jsonl`.
+- Her iki koşuda 500 benzersiz vaka ve aynı `output.csv` üretildi. SHA-256: `6ace99be96d91d54cb68f5e63c6a80cd3ec5c2fd40fe65682626179ad6a0a5a0`. Haiku etiketli 500 anotasyon kullanıldı; reddedilen 0, eksik 0, canlı API çağrısı 0. Birim testleri 21/21, evaluator 500/500 geçti.
+- Açık bulgu — 500 vakanın tamamında çalışma izindeki `get_brief` adımı `n_returned: 0` verdi. Örneğin kod `campaign_03.md` dosyasını arıyor; resmî dosya `dataset/campaign_briefs/starbucks.md` ve içinde `campaign_03` yazıyor. Boş brief ile plan üretimi sürdü; evaluator bu eksikliği yakalamadı.
+- Önerilen düzeltme — 30 brief’i içeriklerindeki Campaign ID ile indeksle. Eksik, yinelenen veya yanlış kimliği görünür bir hata olarak ele al. Evaluator’e, brief’i boş ya da başka kampanyaya ait bir vakanın reddedildiğini gösteren regresyon testi ekle.
+- Kabul ölçütü — Aynı veride 500/500 doğru brief okunduğunu izlerden doğrula. Önceki çıktıyla vaka bazında tahsis ve gerekçe farklarını raporla. Hatanın ticari kararlara etkisi henüz ölçülmedi.
