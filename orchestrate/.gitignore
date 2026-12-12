@@ -1,0 +1,15 @@
+# Challenge inputs and generated submission files stay out of Git (SUBMISSION.md, AGENTS.md of the challenge)
+/dataset/
+/output.csv
+/log.txt
+/agent-trace/
+/agent-trace.zip
+/chat_transcript.zip
+/code.zip
+/submission-stage/
+code/traces/
+code/.llm_cache/
+code/usage_ledger.jsonl
+code/run_summary.json
+__pycache__/
+.env

@@ -1,0 +1,20 @@
+[
+ {
+  "file": "sample37-run1.ledger.jsonl",
+  "what": "37 worked samples, claude-opus-5-5, effort medium, first prompt version. Allocations/metrics identical to the deterministic core (37/37). Creative presence matched the worked plan in 36/37.",
+  "cases": 37,
+  "used_in_submitted_csv": false
+ },
+ {
+  "file": "sample37-run2.ledger.jsonl",
+  "what": "37 worked samples, claude-opus-5-5, effort medium, final prompt version. Model output used in 37/37 cases; allocations/metrics identical to the deterministic core (37/37); creative presence matched the worked plan in 37/37 (tuned on these samples, not held-out); 3 validator rejections, each fixed by one retry; latency per case median 7.7 s, max 14.0 s with 6 workers.",
+  "cases": 37,
+  "used_in_submitted_csv": false
+ },
+ {
+  "file": "partial500-credit-exhausted.ledger.jsonl",
+  "what": "First 500-case attempt: 74 cases answered, the remaining 426 failed with 'credit balance is too low' and fell back to templated text. Discarded; not used for any submitted file.",
+  "cases": 500,
+  "used_in_submitted_csv": false
+ }
+]

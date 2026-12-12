@@ -1,0 +1,1 @@
+# No third-party dependencies: Python 3 standard library only (sqlite3, csv, json, urllib). ffmpeg is needed only for --model runs (video frames).

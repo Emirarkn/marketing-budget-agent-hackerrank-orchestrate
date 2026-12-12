@@ -1,0 +1,205 @@
+"""Turns evidence into one output row. Deterministic; a model can be layered on rationale/creative later."""
+import json
+from . import allocate as A, comparisons as C, creative as CR
+from .evidence import build_pairs
+from .metrics import metric_row, fmt_money, num
+from . import parse_request as P
+from .parse_request import wants_test, wants_creative, fmt_date
+
+HEADER = ["case_id", "allocations_json", "unallocated_budget_usd", "decision_metrics_json",
+          "creative_recommendations_json", "comparisons_json", "evidence_refs_json", "rationale"]
+
+
+def build_row(tools, req, ctx=None):
+    cid = req["case_id"]
+    tools.begin_case(cid, req["as_of"])
+    brief = tools.get_brief(req["campaign_id"])
+    scopes = tools.get_scopes(cid)
+    elig = [s for s in scopes if s["eligible"] == 1]
+    limits = tools.get_ad_limits([s["scope_id"] for s in scopes])
+    req = dict(req)
+    req["_contrib"] = A.context(req, limits)["contrib"]
+    pairs = build_pairs(tools, req, scopes)
+    alloc, left = A.allocate(pairs, limits, req)
+    shown = [p for p in pairs if p["scope"]["eligible"] == 1 and p["ad"] and p["ad"]["ad_source"] == "campaign"
+             and p["ad"]["campaign_id"] == req["campaign_id"]]
+    shown.sort(key=lambda p: (p["scope_id"], p["ad_id"]))
+    metrics = [metric_row(p, req) for p in shown]
+    rollout = sum(a["allocation_usd"] for a in alloc)
+    deliveries_by_id = {d["delivery_id"]: d for p in pairs for d in p["deliveries"]}
+    comps = C.analyzed(tools, req, deliveries_by_id)
+    q = req["question"]
+    funded_pairs = [a["_pair"] for a in alloc]
+    crec, segs = None, []
+    if wants_creative(q) or (wants_test(q) and not comps):
+        base = _creative_base(funded_pairs, shown, req)
+        if base:
+            vids = tools.get_video_segments([d["delivery_id"] for d in base["deliveries"]])
+            by = {}
+            for s in vids:
+                by.setdefault(s["delivery_id"], []).append(s)
+            crec, segs = CR.recommend(base["ad"], by, base["deliveries"])
+    props = []
+    cond_ad = P.zero_count_condition(q)
+    cond_ok = True
+    if cond_ad:
+        cond_ok = any(p["ad_id"] == cond_ad and p["out_status"] == "confirmed" and p["outcomes"] == 0 for p in shown)
+    if (wants_test(q) or P.draft_question(q)) and cond_ok:
+        terms = {}
+        for l in limits:
+            for k, v in P.reason_test_terms(l["reason"]).items():
+                terms.setdefault(k, v)
+        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q)))
+    comparisons = [{k: v for k, v in c.items() if not k.startswith("_")} for c in comps] + props
+    refs = _refs(req, alloc, shown, limits, comps, segs, crec, scopes)
+    rationale = _rationale(req, alloc, left, shown, scopes, comps, props, crec, A.context(req, limits))
+    row = {
+        "case_id": cid,
+        "allocations_json": [{k: v for k, v in a.items() if k != "_pair"} for a in alloc],
+        "unallocated_budget_usd": num(round(left, 2)),
+        "decision_metrics_json": metrics,
+        "creative_recommendations_json": [crec] if crec else [],
+        "comparisons_json": comparisons,
+        "evidence_refs_json": refs,
+        "rationale": rationale,
+    }
+    if ctx is not None:
+        ctx.update(req=req, limits=limits, shown=shown, scopes=scopes, comps=comps, props=props, crec=crec, segs=segs,
+                   refs=refs, left=left, alloc=alloc, funded_pairs=funded_pairs, rationale=rationale,
+                   creative_wanted=bool(wants_creative(q) or (wants_test(q) and not comps)),
+                   regex_intent={"creative": bool(wants_creative(q)), "new_test": bool(wants_test(q) or P.draft_question(q)),
+                                 "analyze_completed": bool(comps)})
+    tools.trace.append({"step": "decision", "allocations": row["allocations_json"], "unallocated": row["unallocated_budget_usd"],
+                        "n_pairs": len(pairs), "n_qualifying": sum(1 for p in pairs if A.qualifies(p, req, A.context(req, limits))),
+                        "brief_chars": len(brief), "eligible_scopes": [s["scope_id"] for s in elig]})
+    return row
+
+
+def _creative_base(funded, shown, req):
+    ps = funded or [p for p in shown if p["out_status"] == "confirmed"]
+    if not ps:
+        ps = shown
+    if not ps:
+        return None
+    p = ps[0]
+    return {"ad": p["ad"], "deliveries": [d for q in shown if q["ad_id"] == p["ad_id"] for d in q["deliveries"]]}
+
+
+def _where(p, scopes):
+    s = p["scope"]
+    return s.get("region") or s.get("country")
+
+
+def _refs(req, alloc, shown, limits, comps, segs, crec, scopes):
+    refs = [{"source_id": req["case_id"], "detail": "%s budget, %s%s %s%% secondary limit, evidence cutoff %s."
+             % (fmt_money(float(req["budget_usd"])), req["secondary_metric"].replace("_", " "), "", req["secondary_limit_pct"], fmt_date(req["as_of"]))}]
+    seen = set()
+
+    def add(sid, detail):
+        if sid and sid not in seen:
+            seen.add(sid)
+            refs.append({"source_id": sid, "detail": detail})
+    funded_scopes = {a["scope"]["scope_id"] for a in alloc}
+    for s in scopes:
+        if s["scope_id"] in funded_scopes or s["eligible"] == 0 or (s["max_spend_usd"] or 0) == 0:
+            state = "Eligible" if s["eligible"] == 1 else "Not eligible"
+            cap = ("Spend cap %s." % fmt_money(s["max_spend_usd"])) if s["max_spend_usd"] is not None else "No spend cap."
+            add(s["scope_id"], "%s placement in %s. %s" % (state, s.get("region") or s["country"], cap))
+    for l in limits:
+        if any(l["scope_id"] == a["scope"]["scope_id"] and l["ad_id"] == a["ad_variant_id"] for a in alloc) or l["max_spend_usd"] == 0:
+            lim = fmt_money(l["max_spend_usd"]) if l["max_spend_usd"] is not None else "%s units" % l["remaining_capacity"]
+            add(l["limit_id"], "Signed limit %s for %s in %s." % (lim, l["ad_id"], l["scope_id"]))
+    for p in shown:
+        w = _where(p, scopes)
+        for o in p["out_reports"]:
+            add(o["report_id"], "%s qualifying outcome report for %s: %s." % (w, p["ad_id"], "pending" if o["count"] is None else "%d outcomes" % o["count"]))
+        for s in p["sec_reports"]:
+            if s["numerator"] is None:
+                add(s["report_id"], "%s rate is pending, expected %s." % (req["secondary_metric"].replace("_", " "), fmt_date(s["settles_on"]) if s["settles_on"] else "later"))
+            else:
+                add(s["report_id"], "%s was %d of %d over %d days." % (req["secondary_metric"].replace("_", " "), s["numerator"], s["denominator"], s["window_days"]))
+        if any(p["ad_id"] == a["ad_variant_id"] and p["scope_id"] == a["scope"]["scope_id"] for a in alloc):
+            for d in p["deliveries"]:
+                add(d["delivery_id"], "%s ran in %s on %s and spent %s." % (p["ad_id"], w, fmt_date(d["delivery_date"]), fmt_money(d["spend_usd"])))
+    for c in comps:
+        add(c["comparison_id"], "Completed comparison, reported %s." % fmt_date(c["_reported_on"]))
+    for s in segs:
+        add(s["segment_report_id"], "Segment %d-%d ms of %s: %d playbacks at start, %d at end, %d CTA clicks."
+            % (s["segment_start_ms"], s["segment_end_ms"], s["delivery_id"], s["playbacks_at_start"], s["playbacks_at_end"], s["cta_clicks"] or 0))
+    if crec and crec.get("source_id", "").startswith("ad_"):
+        add(crec["source_id"], "Current copy of %s." % crec["ad_variant_id"])
+    return refs
+
+
+def _rationale(req, alloc, left, shown, scopes, comps, props, crec, ctx):
+    obj = {"cost_per_outcome": "lowest cost per qualifying outcome", "net_value": "highest net value per dollar",
+           "max_confirmed_outcomes": "most confirmed qualifying outcomes"}[req["objective"]]
+    lim = "%s%% %s limit" % (req["secondary_limit_pct"], req["secondary_metric"].replace("_", " "))
+    op = req["secondary_operator"]
+    out = []
+    if alloc:
+        funded = []
+        for a in alloc:
+            p = a["_pair"]
+            funded.append("%s in %s (%s)" % (p["ad_id"], _where(p, scopes), fmt_money(a["allocation_usd"])))
+        out.append("Fund %s, chosen for %s among ads that confirmed the %s (%s)." % ("; ".join(funded), obj, lim, op))
+    else:
+        out.append("Hold the budget: no placement is fundable at the cutoff (confirmed result, %s met, and positive value where required)." % lim)
+    why = []
+    fk = {(a["ad_variant_id"], a["scope"]["scope_id"]) for a in alloc}
+    for p in shown:
+        if (p["ad_id"], p["scope_id"]) in fk:
+            continue
+        w = _where(p, scopes)
+        if p["sec_status"] == "pending":
+            s = p["sec_reports"][-1]
+            late = s["settles_on"] and s["settles_on"] > req["decision_deadline"]
+            why.append("%s in %s is pending (report due %s%s)" % (p["ad_id"], w, fmt_date(s["settles_on"]) if s["settles_on"] else "later", ", after the decision deadline" if late else ""))
+        elif A.why_not(p, req, ctx):
+            why.append("%s in %s passes the limit but %s" % (p["ad_id"], w, A.why_not(p, req, ctx)))
+        elif p["meets"] is False:
+            why.append("%s in %s fails at %s%%" % (p["ad_id"], w, p["rate"]))
+        elif p["sec_status"] == "unavailable":
+            why.append("%s in %s has no usable secondary result" % (p["ad_id"], w))
+    if why:
+        out.append("Not funded: " + "; ".join(why[:6]) + ".")
+    inel = [s for s in scopes if s["eligible"] == 0]
+    zero = [s for s in scopes if s["eligible"] == 1 and (s["max_spend_usd"] or 0) == 0]
+    if inel or zero:
+        out.append("%d scope(s) are not bookable (ineligible or zero cap)." % (len(inel) + len(zero)))
+    if left > 0 and alloc:
+        out.append("%s stays unallocated because every qualifying placement is at its spend cap, signed ad limit or shared cap." % fmt_money(left))
+    elif left > 0:
+        out.append("The full %s stays unallocated." % fmt_money(left))
+    for c in comps:
+        out.append("Completed comparison %s supports the choice only for the element it varied." % c["comparison_id"])
+    for t in props:
+        if "fits_budget" in t:
+            out.append("The proposed test costs %s against %s available after rollout, so it %s." % (
+                fmt_money(t["estimated_cost_usd"]), fmt_money(t["available_for_test_usd"]), "fits" if t["fits_budget"] else "does not fit"))
+        else:
+            out.append("A single-element test is proposed; it does not change today's allocation.")
+    return " ".join(out)
+
+
+def seg_ref(s):
+    return "Segment %d-%d ms of %s: %d playbacks at start, %d at end, %d CTA clicks." % (
+        s["segment_start_ms"], s["segment_end_ms"], s["delivery_id"], s["playbacks_at_start"], s["playbacks_at_end"], s["cta_clicks"] or 0)
+
+
+def apply_llm(row, ctx, res):
+    """Overlay validated model output (rationale, creative) on the deterministic row. Allocations and metrics are never touched."""
+    if res.get("rationale"):
+        row["rationale"] = res["rationale"]
+    cr = res.get("creative")
+    wants = ctx["creative_wanted"] or bool(((res.get("intent") or {}).get("creative")) and ctx["props"])
+    if cr and wants:
+        row["creative_recommendations_json"] = [cr]
+        sid = cr.get("source_id")
+        if sid and not any(r["source_id"] == sid for r in row["evidence_refs_json"]):
+            seg = res.get("seen_segments", {}).get(sid)
+            if seg:
+                row["evidence_refs_json"].append({"source_id": sid, "detail": seg_ref(seg)})
+            elif sid.startswith("ad_"):
+                row["evidence_refs_json"].append({"source_id": sid, "detail": "Current copy of %s." % cr["ad_variant_id"]})
+    return row

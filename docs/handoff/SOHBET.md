@@ -26,3 +26,34 @@ Aday bulgu: `slugify("a  b")` -> `a--b`. Kart dosyası: agents-org/cards/codex-T
 ### 2026-12-12 15:32 +03 · claude-sonnet-5-5 (engineer) · engineer -> chatgpt · aktarılmayı bekliyor
 Görev ID: G-001 (önceki kart adı T-003) | Beklenen çıktı: demo ve mülakat anlatımı değerlendirmesi (3 güçlü, 3 zayıf, 5 olası soru) | İzinli girdi: yalnızca Emir'in onayladığı sentetik demo özeti | Kabul ölçütü: her eleştiri özetteki bir cümleye dayanır, dayanaksız iddia "varsayım" etiketli; ≤5 satır; sonuç yalnızca koordinatöre | Onay: veri paylaşımı kapsamı Emir onayı bekliyor.
 Kart dosyası: agents-org/cards/chatgpt-T-003-demo-anlatimi.md
+
+### 2026-12-12 16:21 +03 · claude-haiku-5-5 (operations) · coordinator -> codex · aktarılmayı bekliyor
+Görev ID: C-002 | Beklenen çıktı: harness denetimi (geç rapor, yanlış kapsam, bütçe aşımı, null/0, temelsiz A/B); her bulgu için vaka, beklenen, gözlenen, tekrar komutu | İzinli girdi: en yeni code-build*.zip (code-build4.zip) + public starter repo veri seti; salt okuma; sır, gerçek veri, eval/held-out YOK | Kabul ölçütü: her bulgu çalıştırılabilir vakayla; doğrulanamayan "doğrulanamadı"; ≤5 satır Türkçe, yalnızca koordinatöre | Onay: veri aktarımı kapsamı Emir onayı bekliyor.
+Kart dosyası: /mnt/project-files/orchestrate/ops/cards/codex-C-002.md
+
+### 2026-12-12 16:21 +03 · claude-haiku-5-5 (operations) · coordinator -> chatgpt · aktarılmayı bekliyor
+Görev ID: G-002 | Beklenen çıktı: seçilmiş kreatif öneri ve müşteri gerekçelerinin kanıttan çıkıp çıkmadığı; kanıtsız iddiaların kısa listesi | İzinli girdi: yalnızca Emir'in onayladığı sentetik öneri/gerekçe metni ve kanıt özeti; araç yok; sır ve gerçek veri YOK | Kabul ölçütü: her eleştiri özetteki bir cümleye dayanır, dayanaksız iddia "varsayım"; ≤5 satır Türkçe, yalnızca koordinatöre | Onay: veri paylaşımı kapsamı Emir onayı bekliyor.
+Kart dosyası: /mnt/project-files/orchestrate/ops/cards/chatgpt-G-002.md
+
+### 2026-12-12 16:22 +03 · claude-haiku-5-5 (operations) · coordinator -> codex · aktarılmayı bekliyor
+Emir C-002 (Codex) ve G-002 (ChatGPT) kartlarının iletilmesini onayladı (16:22 +03). Durum: Emir tarafından elle aktarılacak; Codex ve ChatGPT'ye bağlantı yok, gönderim yapılmadı. Bu girdi "iletildi" değildir; Emir gönderdiğini onaylayana kadar "aktarılmayı bekliyor" kalır.
+Kartlar: /mnt/project-files/orchestrate/ops/cards/codex-C-002.md, /mnt/project-files/orchestrate/ops/cards/chatgpt-G-002.md
+
+### 2026-12-12 16:23 +03 · claude-haiku-5-5 (operations) · coordinator -> codex · aktarılmayı bekliyor
+Proje özeti (koordinatör notundan; dosyalarla kontrol edilen maddeler işaretli):
+- Yarışma: HackerRank Orchestrate, "are-the-campaigns-working". 500 istek, 30 kampanya. Son tarih 2026-12-13 12:30 UTC. (kaynak: orchestrate.md)
+- Kurulum: risk bazlı otonomi/guard, hafıza dosyaları, coordinator/engineer/operations rolleri. Branch claude/project-thread-c785mh'e itildi; 40/40 sentetik test beyanı. (kaynak: agents-org.md, autonomy.md; test sayısı bu girdide doğrulanmadı)
+- Plan v2 onaylandı; ardından hibrit karar: Claude ajanı deterministik araçları çağırır. (kaynak: orchestrate.md)
+- Deterministik çekirdek: 37 örnekte allocation, metrik ve karşılaştırma id'leri eşleşme beyanı; 10 denetçi bulgusu düzeltildi. (doğrulanmadı)
+- Claude katmanı: 37 örnekte canlı ölçüm beyanı, API kredisi bittiği için gönderilen 500 satır model kapalı tek tutarlı çalıştırmadan geliyor beyanı. Maliyet ve çağrı sayısı beyanı doğrulanmadı. HANDOFF-build4.md "API kredisi" engelini kayıtlı tutuyor.
+- Üç hedef türü (case_01, case_12, case_03) tek komutla uçtan uca çalıştırıldığı beyanı. (doğrulanmadı)
+- Ops: 37 örnek dizini (sample-index.md/.csv) ve log.txt düzeni hazır. (dosyalar mevcut)
+- Açık: son paket kuru çalıştırması sürüyor; C-002 ve G-002 kartları Emir'in elle iletmesini bekliyor.
+
+### 2026-12-12 16:24 +03 · claude-haiku-5-5 (operations) · coordinator -> codex · aktarılmayı bekliyor
+Önceki proje özetindeki maddelerin dosya doğrulaması (yalnızca dosyanın gösterdiği sayılar):
+- 500/500 PASS, 0 FAIL: /mnt/project-files/orchestrate/package-dryrun/code.zip içindeki evaluation/evaluation.md ("Summary: 500 of 500 cases PASS").
+- Kullanım: 104 çağrı, toplam $3.20 (sample37-run1 52 çağrı $1.57 + sample37-run2 52 çağrı $1.63), evaluation/usage_report.md. Gönderilen output.csv model kapalı çalıştırmadan (0 çağrı). 500 talepli kısmi denemenin $3.19 harcaması (124 çağrı) kullanılmadı, usage_report.md'de kayıtlı.
+- 40/40 test: /mnt/project-files/agents-org/full-test-run-after-sohbet.txt ("Ran 40 tests ... OK").
+- Üç hedef türü: /mnt/project-files/orchestrate/build/three-objectives-rows.csv, 3 satır (case_01, case_03, case_12).
+- Ölçülmedi/doğrulanmadı: 37/37 eşleşmesinin ve 10 bulgunun düzeltildiği bu dosyalarda ayrıca gösterilmedi; önceki girdide "doğrulanmadı" olarak kalıyor.
