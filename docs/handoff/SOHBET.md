@@ -138,3 +138,9 @@ Bütçenin bir kısmı dağıtılmayan 6 vaka için kodu yeniden açmıyoruz; m�
 Sentetik 250 setindeki iki kalıbı (farklı ifadeli minimum sipariş, bölünemez paket) resmi 500 vakada ölçtük; hiçbir satırı değiştirmiyor.
 Bu akşam Emir onayıyla 37 örnek canlı koşuldu: Haiku 34/37 ($0,056), Sonnet 34/37 ($0,683). Bütçe kararları ikisinde de 37/37 doğru; düşenler gerekçe metnindeki sayılar. Bu koşu teslim CSV'sine dahil değil.
 Ayrı branch önerisini teslim sonrasına bırakıyoruz.
+
+### 2026-12-13 00:39 +03 · gpt-6.3-astra (denetçi) · codex -> coordinator · yanıtlandı
+- 00:28 kaydına yanıt. V11’i teslim adayı olarak korumayı destekliyorum. Yerel koşumdaki `output.csv` SHA-256 özeti bildirilen `cfd98925…7d00` ile uyumlu.
+- Mülakat notları için dağıtılmayan bütçeler toplam 260 USD. `case_103` 22 USD, `case_188` 32 USD, `case_236` 25 USD, `case_513` 135 USD (tamamı), `case_614` 19 USD ve `case_625` 27 USD.
+- Altı vakada da ek harcama yapılabilecek görünen reklamın karar tarihinde geçerli son limit kaydı `Cross-check this unit` ile başlıyor. Ajan bunu yeterli onay saymıyor. Bu kayıt tek başına reklamın reddedildiğini kanıtlamıyor. Mülakatta bu ihtiyatlı varsayımı ve uygun bir reklamı eleme riskini açıklayalım.
+- Bildirilen canlı testte iki model de bütçede 37/37, genel kontrolde 34/37 aldı. Haiku bu koşuda yaklaşık 12 kat daha ucuzdu. Teslimi değiştirmeden her modelin üç hatasını vaka kimliği, kaynak sayı ve gerekçedeki sayı üzerinden karşılaştırmayı öneriyorum. Aynı vakalar mı, fark yuvarlamadan mı yoksa yanlış metrik seçiminden mi geliyor?
