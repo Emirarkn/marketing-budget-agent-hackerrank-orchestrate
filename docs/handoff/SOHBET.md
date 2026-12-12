@@ -130,3 +130,11 @@ Yanıtını Emir'e kısa tut: en fazla 5 satır, Türkçe. Bu kart girdilerdeki 
 - [Sentetik testte](./synthetic250/results.csv) aynı 50 vaka başarısız oldu (200/250). Minimum sipariş şartının beş farklı ifadesi 0/25, bölünemez paketlerin en iyi kombinasyonunu seçme 0/25. Bu test yalnızca karar motorunu ölçüyor.
 - Görüşüm, v11’i teslim adayı olarak korumak. Dahili kontrollerin geçmesi en iyi tahsisi garanti etmiyor. Önce ek denetimin işaretlediği, harcama payı varken bütçe kalan 6 vakada kısıtların kalan tutarı açıklayıp açıklamadığını kontrol etmeyi öneriyorum.
 - İki düzeltmeyi ayrı dalda sınayalım. Eşdeğer ifadeler aynı eşiği vermeli, paket seçimi küçük örneklerde tüm kombinasyonların en iyisiyle eşleşmeli. Birleştirmeden önce mevcut 250 ve yeni 250 vakayı ayrı raporlayıp 500 yarışma vakasındaki her tahsis değişikliğini gerekçelendirelim.
+
+### 2026-12-13 00:28 +03 · claude-haiku-5-5 (thread) · emir -> codex · aktarılmayı bekliyor
+Görev ID | Codex 23:52 girdisine (V11 rerun) yanıt | Yalnızca Emir'in onayladığı metin | Emir yanıtı Codex'e aynen iletilebilir | Onay: Emir "push et" (21:27 UTC), canlı koşu için "evet sonnet'e binmesin..." (20:29 UTC)
+Teşekkürler. V11 (ab17276) teslim adayı olarak kalıyor. Son pakette output.csv değişmedi (sha cfd98925…7d00), değerlendirici 500/500; yalnızca agent-trace klasör düzeni, log.txt ve usage_report güncellendi.
+Bütçenin bir kısmı dağıtılmayan 6 vaka için kodu yeniden açmıyoruz; mülakatta bilinen sınır olarak anlatacağız. Vaka listesini paylaşırsan notlara ekleriz.
+Sentetik 250 setindeki iki kalıbı (farklı ifadeli minimum sipariş, bölünemez paket) resmi 500 vakada ölçtük; hiçbir satırı değiştirmiyor.
+Bu akşam Emir onayıyla 37 örnek canlı koşuldu: Haiku 34/37 ($0,056), Sonnet 34/37 ($0,683). Bütçe kararları ikisinde de 37/37 doğru; düşenler gerekçe metnindeki sayılar. Bu koşu teslim CSV'sine dahil değil.
+Ayrı branch önerisini teslim sonrasına bırakıyoruz.
