@@ -16,5 +16,17 @@
   "what": "First 500-case attempt: 74 cases answered, the remaining 426 failed with 'credit balance is too low' and fell back to templated text. Discarded; not used for any submitted file.",
   "cases": 500,
   "used_in_submitted_csv": false
+ },
+ {
+  "file": "live37-haiku-2026-12-12.ledger.jsonl",
+  "what": "Live 37-sample run on 2026-12-12 evening with claude-haiku-5-5 for all roles (key ORCHESTRATE_API_KEY, Emir-approved with a cost estimate). Evaluator 34/37 PASS; allocations and metrics 37/37 identical to the deterministic core; the 3 failures are numbers in rationale text; 26 cases where the model's reading of the request intent differed from the regex reading. Measured after the submission was frozen; NOT used for the submitted CSV (offline annotations were).",
+  "cases": 37,
+  "used_in_submitted_csv": false
+ },
+ {
+  "file": "live37-sonnet-2026-12-12.ledger.jsonl",
+  "what": "Live 37-sample run on 2026-12-12 evening with claude-sonnet-5-5 for creative roles (Emir-approved with a cost estimate). Evaluator 34/37 PASS; allocations and metrics 37/37 identical to the deterministic core; failures are numbers in rationale text. Measured after the freeze; NOT used for the submitted CSV.",
+  "cases": 37,
+  "used_in_submitted_csv": false
  }
 ]

@@ -20,7 +20,7 @@ def main():
     ann = s.get("annotations")
     out = ["# Token usage and cost (final full-dataset run)", ""]
     if ann:
-        out += ["**Plainly: the submitted output.csv uses annotations written by Claude Haiku 5.5 inside Claude Code subscription sessions. No Anthropic API call was made for it, and no API credit was spent. The earlier live Opus API measurements are kept below as separate evidence and are not part of the submitted output.**", ""]
+        out += ["**Plainly: the submitted output.csv uses annotations written inside Claude Code subscription sessions by " + " and ".join("%s (%d records)" % (m, c) for m, c in ann["annotators"].items()) + ". A record is one case text, not one model call. No Anthropic API call was made for it, and no API credit was spent. The earlier live Opus API measurements are kept below as separate evidence and are not part of the submitted output.**", ""]
         out += ["Run: `python3 code/main.py --annotations %s` over %d requests. No API was called. The rationale and creative text of %d cases come from offline annotations written by a Claude Code session; %d records were rejected by the same code validation as the API layer (numbers and ids must exist in the case pack) and kept the templated text; %d cases had no annotation." % (ann["file"], n, ann["used"], ann["rejected"], ann["missing"]), "",
                 "| Provider | Model | Calls | Input tokens | Output tokens | Est. cost (USD) |", "| --- | --- | --- | --- | --- | --- |"]
         for m, c in ann["annotators"].items():
