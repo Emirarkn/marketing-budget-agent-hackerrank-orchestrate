@@ -91,10 +91,22 @@ def _short(t):
     return t.strip().split(". ")[-1].rstrip(".") if t else ""
 
 
-def proposed(req, funded, rollout_total, creative, ab_done, terms=None, hypothesis=None, timing=None):
+def brief_terms(brief):
+    """Total budget and testing allowance (USD) from the campaign brief's Budget section."""
+    out = {}
+    for k, lab in (('total', 'Total budget'), ('testing_allowance', 'Testing allowance')):
+        m = re.search(r"\*\*%s\*\*[^\n]*?USD\s*([0-9][0-9,]*(?:\.[0-9]+)?)" % lab, brief or '')
+        out[k] = float(m.group(1).replace(',', '')) if m else None
+    return out
+
+
+def proposed(req, funded, rollout_total, creative, ab_done, terms=None, hypothesis=None, timing=None, brief=None):
     """A single proposed test. `creative` is the creative recommendation dict or None."""
     budget = float(req["budget_usd"])
     avail = round(budget - rollout_total, 2)
+    allowance = brief_terms(brief)["testing_allowance"]
+    if allowance is not None:
+        avail = round(min(avail, allowance), 2)
     prices = test_prices(req["question"])
     for k, v in (terms or {}).items():
         if prices.get(k) is None:

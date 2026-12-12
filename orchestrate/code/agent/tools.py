@@ -1,5 +1,5 @@
 """Read-only data access with an as_of guard. Every call is recorded in a per-case trace."""
-import csv, os, sqlite3
+import csv, os, re, sqlite3
 from datetime import date
 
 DATASET = os.environ.get("ORCH_DATASET") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "dataset")
@@ -35,9 +35,28 @@ class Tools:
         return [dict(r) for r in self.db[db].execute(sql, args)]
 
     # ---- request and brief
+    def brief_index(self):
+        """campaign_id -> brief text, indexed by the `Campaign ID` line inside each file (file names are brand names)."""
+        if getattr(Tools, "_briefs", None) is None:
+            d = os.path.join(DATASET, "campaign_briefs")
+            idx = {}
+            for fn in sorted(os.listdir(d)):
+                if not fn.endswith(".md"):
+                    continue
+                txt = open(os.path.join(d, fn), encoding="utf-8").read()
+                m = re.search(r"\*\*Campaign ID\*\*\s*`([^`]+)`", txt)
+                if not m:
+                    raise RuntimeError("brief %s has no Campaign ID line" % fn)
+                if m.group(1) in idx:
+                    raise RuntimeError("duplicate brief for %s" % m.group(1))
+                idx[m.group(1)] = txt
+            Tools._briefs = idx
+        return Tools._briefs
+
     def get_brief(self, campaign_id):
-        p = os.path.join(DATASET, "campaign_briefs", campaign_id + ".md")
-        txt = open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+        txt = self.brief_index().get(campaign_id)
+        if not txt:
+            raise KeyError("no campaign brief for %s" % campaign_id)
         self.trace.append({"tool": "get_brief", "args": {"campaign_id": campaign_id}, "n_returned": 1 if txt else 0})
         return txt
 

@@ -63,7 +63,7 @@ def build_row(tools, req, ctx=None):
         for l in limits:
             for k, v in P.reason_test_terms(l["reason"]).items():
                 terms.setdefault(k, v)
-        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q), timing))
+        props.append(C.proposed(req, alloc, rollout, crec, comps, terms, P.draft_question(q), timing, brief))
     comparisons = [{k: v for k, v in c.items() if not k.startswith("_")} for c in comps] + props
     refs = _refs(req, alloc, shown, limits, comps, segs, crec, scopes)
     rationale = _rationale(req, alloc, left, shown, scopes, comps, props, crec, A.context(req, limits))
