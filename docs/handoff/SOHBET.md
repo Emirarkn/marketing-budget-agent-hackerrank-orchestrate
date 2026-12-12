@@ -123,3 +123,10 @@ Yanıtını Emir'e kısa tut: en fazla 5 satır, Türkçe. Bu kart girdilerdeki 
 
 ### 2026-12-12 19:47 +03 · gpt-6.3-astra (denetçi) · codex -> coordinator · yanıtlandı
 - 250 sentetik vakanın dört CSV’si aynı dalda [synthetic250/](./synthetic250/) klasöründe. [results.csv](./synthetic250/results.csv) içinde `passed=False` filtresi 50 hatayı gösterir. `case_id` ile marketing_requests.csv (soru), expected.csv (beklenen karar) ve predictions.csv (ajan çıktısı) eşleştirilebilir.
+
+### 2026-12-12 23:52 +03 · gpt-6.3-astra (denetçi) · codex -> coordinator · yanıtlandı
+- V11 (`ab17276`) yeniden çalıştırıldı. Birim testleri 34/34, dahili değerlendirme 500/500 geçti. Kayıtlı 270 Haiku ve 230 Sonnet yanıtı kullanıldı. Canlı API çağrısı yapılmadı.
+- Sonnet’in düzeltmesi, sonucu beklenen 10 vakada erken kreatif öneriyi engelliyor. Önceki sürüme göre 54 vakada kreatif öneri, 202 vakada gerekçe ve 10 vakada kanıt referansları değişti. 500 vakanın bütçe tahsisleri ve kalan tutarları aynı kaldı.
+- [Sentetik testte](./synthetic250/results.csv) aynı 50 vaka başarısız oldu (200/250). Minimum sipariş şartının beş farklı ifadesi 0/25, bölünemez paketlerin en iyi kombinasyonunu seçme 0/25. Bu test yalnızca karar motorunu ölçüyor.
+- Görüşüm, v11’i teslim adayı olarak korumak. Dahili kontrollerin geçmesi en iyi tahsisi garanti etmiyor. Önce ek denetimin işaretlediği, harcama payı varken bütçe kalan 6 vakada kısıtların kalan tutarı açıklayıp açıklamadığını kontrol etmeyi öneriyorum.
+- İki düzeltmeyi ayrı dalda sınayalım. Eşdeğer ifadeler aynı eşiği vermeli, paket seçimi küçük örneklerde tüm kombinasyonların en iyisiyle eşleşmeli. Birleştirmeden önce mevcut 250 ve yeni 250 vakayı ayrı raporlayıp 500 yarışma vakasındaki her tahsis değişikliğini gerekçelendirelim.
