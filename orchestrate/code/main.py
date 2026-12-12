@@ -21,11 +21,14 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--annotations", help="JSONL of offline annotations (no API); merged after code validation")
     ap.add_argument("--no-cache", action="store_true")
     ap.add_argument("--approved-by-emir", action="store_true", help="required with --model: set only after Emir approved this run and its cost estimate")
     ap.add_argument("--ledger")
     a = ap.parse_args()
     T0 = time.perf_counter()
+    if a.annotations and a.model:
+        sys.exit("--annotations and --model are separate paths; use one")
     if a.model and not a.approved_by_emir:
         sys.exit("refusing to call a model: --model needs --approved-by-emir (prior approval plus a cost estimate)")
     if a.model and not any(x in a.model for x in ("sonnet", "haiku")):
@@ -69,6 +72,25 @@ def main():
         with ThreadPoolExecutor(max_workers=a.workers) as ex:
             for cid, res in ex.map(work, built):
                 llm[cid] = res
+    ann = None
+    if a.annotations:  # phase 2b: offline annotations (no API)
+        from agent import annotations as AN
+        from agent.packs import build_pack
+        recs, dup = AN.load(a.annotations)
+        ann = {"file": os.path.basename(a.annotations), "records": len([k for k in recs if not k.startswith("__bad")]), "duplicates": dup,
+               "bad_lines": len([k for k in recs if k.startswith("__bad")]), "used": 0, "rejected": 0, "missing": 0, "annotators": {}}
+        tl = Tools()
+        for r, row, ctx, trace, brief in built:
+            rec = recs.get(r["case_id"])
+            if rec is None:
+                ann["missing"] += 1
+                continue
+            tl.begin_case(r["case_id"], r["as_of"])
+            pack, seen = build_pack(tl, row, ctx, brief)
+            res = AN.check(pack, seen, rec)
+            llm[r["case_id"]] = dict(res, steps=[], latency_s=0.0, tool_trace=[])
+            ann["used" if res["ok"] else "rejected"] += 1
+            ann["annotators"][str(rec.get("annotator"))] = ann["annotators"].get(str(rec.get("annotator")), 0) + (1 if res["ok"] else 0)
     rows = []
     for r, row, ctx, trace, brief in built:
         res = llm.get(r["case_id"])
@@ -77,7 +99,9 @@ def main():
             apply_llm(row, ctx, res)
         with open(os.path.join(tdir, r["case_id"] + ".json"), "w", encoding="utf-8") as fh:
             tr = {"case_id": r["case_id"], "as_of": r["as_of"], "model_calls": res["calls"] if res else 0, "steps": trace}
-            if res:
+            if res and a.annotations:
+                tr["annotation"] = {"used": used, "annotator": res.get("annotator"), "errors": res["errors"], "intent": res["intent"], "regex_intent": ctx["regex_intent"]}
+            elif res:
                 tr["llm"] = {"model": a.model, "used_model_output": used, "from_cache": res["from_cache"], "errors": res["errors"], "intent": res["intent"],
                              "regex_intent": ctx["regex_intent"], "latency_s": round(res["latency_s"], 2), "turns": res["steps"], "model_tool_trace": res["tool_trace"]}
             json.dump(tr, fh, ensure_ascii=False, indent=1)
@@ -89,13 +113,13 @@ def main():
         msg += "; model %s: %d cases ok of %d, %d live calls, tokens %s" % (a.model, ok, len(llm), client.calls, client.totals)
     else:
         msg += "; model calls: 0"
-    summary = {"ledger": ledger if a.model else None, "model": a.model, "effort": a.effort if a.model else None, "cases": len(rows), "workers": a.workers if a.model else 0,
+    summary = {"ledger": ledger if a.model else None, "annotations": ann, "model": a.model, "effort": a.effort if a.model else None, "cases": len(rows), "workers": a.workers if a.model else 0,
                "deterministic_seconds": round(sum(lat.values()), 3), "wall_seconds": round(time.perf_counter() - T0, 2),
                "cache_hits": sum(1 for v in llm.values() if v["from_cache"]), "live_calls": client.calls if client else 0,
                "cases_model_output_used": sum(1 for v in llm.values() if v["ok"]), "cases_templated_fallback": sum(1 for v in llm.values() if not v["ok"]),
                "api_errors": sum(1 for v in llm.values() for e in v["errors"] if e.startswith("api:")),
                "validation_rejections": sum(1 for v in llm.values() for e in v["errors"] if e.startswith("validation")),
-               "latency_seconds": sorted(round(v["latency_s"], 2) for v in llm.values() if not v["from_cache"])}
+               "latency_seconds": sorted(round(v["latency_s"], 2) for v in llm.values() if not v["from_cache"] and v.get("calls", 0) > 0)}
     json.dump(summary, open(os.path.join(ROOT, "code", "run_summary.json"), "w"), indent=1)
     print(msg)
 

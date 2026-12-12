@@ -274,7 +274,13 @@ def describe(row, tpath):
         t = json.load(open(tpath))
         s += "; trace: %d data-tool steps" % len(t.get("steps", []))
         l = t.get("llm")
-        if l is None:
+        an = t.get("annotation")
+        if an is not None:
+            s += ", offline annotation (%s) %s%s" % (an.get("annotator") or "annotator unknown", "used" if an.get("used") else "rejected, templated text kept",
+                                                    ": " + " | ".join(an["errors"])[:200] if an.get("errors") else "")
+            if an.get("intent") and an.get("regex_intent") and an["intent"] != an["regex_intent"]:
+                s += "; annotator intent differs from regex intent"
+        elif l is None:
             s += ", no model call"
         else:
             s += ", %d model call(s), model text %s%s" % (t.get("model_calls", 0), "used" if l.get("used_model_output") else "not used (templated rationale kept)",
