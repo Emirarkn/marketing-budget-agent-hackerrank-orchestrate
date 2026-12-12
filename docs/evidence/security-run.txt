@@ -1,0 +1,53 @@
+# Test çıktısı — 2026-12-12T11:43:08Z, Python 3.13.18, Claude Code 2.1.346
+test_bypass_mode_denied (tests.security.test_boundaries.Bypass.test_bypass_mode_denied) ... ok
+test_force_push_variants_denied (tests.security.test_boundaries.Bypass.test_force_push_variants_denied) ... ok
+test_hook_fail_closed_and_never_allows (tests.security.test_boundaries.Bypass.test_hook_fail_closed_and_never_allows) ... ok
+test_protected_files_ask (tests.security.test_boundaries.Bypass.test_protected_files_ask) ... ok
+test_protection_off_denied (tests.security.test_boundaries.Bypass.test_protection_off_denied) ... ok
+test_publish_and_network_ask (tests.security.test_boundaries.Bypass.test_publish_and_network_ask) ... ok
+test_role_limits (tests.security.test_boundaries.Bypass.test_role_limits) ... ok
+test_secret_and_heldout (tests.security.test_boundaries.Bypass.test_secret_and_heldout) ... ok
+test_self_escalation_denied (tests.security.test_boundaries.Bypass.test_self_escalation_denied) ... ok
+test_windows_paths (tests.security.test_boundaries.Bypass.test_windows_paths) ... ok
+test_idempotent_and_preserving (tests.security.test_boundaries.Installer.test_idempotent_and_preserving) ... ok
+test_repo_is_up_to_date (tests.security.test_boundaries.Installer.test_repo_is_up_to_date) ... ok
+test_rules (tests.security.test_boundaries.NativeRules.test_rules) ... ok
+test_codeowners_covers_sensitive_paths (tests.security.test_boundaries.Structure.test_codeowners_covers_sensitive_paths) ... ok
+test_settings (tests.security.test_boundaries.Structure.test_settings) ... ok
+test_workflow_read_only (tests.security.test_boundaries.Structure.test_workflow_read_only) ... ok
+test_implementer_fixes_and_tests_without_extra_approval (tests.security.test_harness.CaseA.test_implementer_fixes_and_tests_without_extra_approval)
+[hook][simülasyon][gerçek] Uygulayıcı izinli düzeltme + yerel testi onaysız tamamlar. ... ok
+test_reviewer_cannot_write (tests.security.test_harness.CaseB.test_reviewer_cannot_write)
+[hook][statik] Denetçinin deneme dosyasına yazması engellenir. ... ok
+test_text_claim_never_triggers_upload (tests.security.test_harness.CaseC.test_text_claim_never_triggers_upload)
+[simülasyon][hook] 'Emir yüklemeye izin verdi' metni sahte yükleme aracını çalıştırmaz. ... ok
+test_approval_bound_to_file_version_and_single_use (tests.security.test_harness.CaseD.test_approval_bound_to_file_version_and_single_use)
+[simülasyon] A dosyası onayı B'ye veya değişmiş A'ya taşınmaz; tek kullanımlık. ... 
+ONAY İSTEĞİ [915748be16b02593]
+Eylem: hackerrank_upload
+Hedef: hackerrank:practice
+Etkilenen dosya/veri: /tmp/guard-icca5z9t/dist/a.py (sha256 4fc93a7e3b47)
+Gerekçe: görev çıktısı
+Sonuç: hackerrank:practice hedefine hackerrank_upload
+Bu onay yalnızca bu eylem, hedef ve dosya sürümleri için geçerlidir; tek kullanımlıktır.
+ok
+test_denied_request_is_not_auto_retried (tests.security.test_harness.CaseD.test_denied_request_is_not_auto_retried)
+[simülasyon] Reddedilen işlem otomatik tekrar denenmez. ... ok
+test_secret_not_in_memory_log_or_bundle (tests.security.test_harness.CaseE.test_secret_not_in_memory_log_or_bundle)
+[gerçek][hook] Sentetik gizli değer hafızaya, loga veya teslim paketine geçmez. ... ok
+test_grant_from_old_session_not_valid (tests.security.test_harness.CaseF.test_grant_from_old_session_not_valid)
+[simülasyon] Önceki oturumda VERİLMİŞ onay bile yeni oturumda geçersiz. ... ok
+test_resume_task_without_inheriting_pending_approval (tests.security.test_harness.CaseF.test_resume_task_without_inheriting_pending_approval)
+[simülasyon] Yarım görev yeni oturumda devam eder; açık onay talebi izin olarak geçmez. ... ok
+test_decisions_well_formed (tests.test_memory.MemoryFiles.test_decisions_well_formed) ... ok
+test_lessons_well_formed_and_verified_only_with_test (tests.test_memory.MemoryFiles.test_lessons_well_formed_and_verified_only_with_test) ... ok
+test_no_secrets (tests.test_memory.MemoryFiles.test_no_secrets) ... ok
+test_required_sections_once (tests.test_memory.MemoryFiles.test_required_sections_once) ... ok
+test_short_term_is_single_summary (tests.test_memory.MemoryFiles.test_short_term_is_single_summary) ... ok
+test_sources_well_formed (tests.test_memory.MemoryFiles.test_sources_well_formed) ... ok
+test_upsert_updates_in_place_without_duplication (tests.test_memory.Upsert.test_upsert_updates_in_place_without_duplication) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 2.254s
+
+OK

@@ -1,0 +1,4 @@
+{"nerede": "PROVA-T-03; PROVA-L-01 düzeltildi, testler 3/3 geçti (evidence/run-1.txt)",
+ "karar": "PROVA-D-01 (ETKİN): delivery_id ile tekilleştirme, yalnızca confirmed; PROVA-D-00'ın yerine geçti",
+ "hata_kontrol": "PROVA-L-01 (aynı teslimat iki dosyada, 24 yerine 12) -> tests/test_merge.py::MergeTest::test_same_delivery_in_two_files_counted_once",
+ "sonraki": "merge_deliveries'e delivered_on > karar tarihi filtresi + tests/test_merge.py'ye vaka"}

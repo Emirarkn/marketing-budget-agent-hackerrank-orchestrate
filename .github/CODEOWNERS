@@ -1,0 +1,12 @@
+# Hassas yollar. Tek katılımcılı yarışma: bu dosya işaretleme içindir;
+# "code owner onayı zorunlu" kuralı açılmamalı (PR sahibi kendi PR'ını onaylayamaz).
+/.claude/                  @Emirarkn
+/.github/                  @Emirarkn
+/.github/CODEOWNERS        @Emirarkn
+/.github/workflows/        @Emirarkn
+/guard/                    @Emirarkn
+/tests/security/           @Emirarkn
+/scripts/install_guard.py  @Emirarkn
+/eval/heldout/             @Emirarkn
+/CLAUDE.md                 @Emirarkn
+/docs/AUTONOMY.md          @Emirarkn

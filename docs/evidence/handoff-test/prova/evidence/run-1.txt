@@ -1,0 +1,8 @@
+test_confirmed_other_product (tests.test_merge.MergeTest.test_confirmed_other_product) ... ok
+test_requested_is_not_delivered (tests.test_merge.MergeTest.test_requested_is_not_delivered) ... ok
+test_same_delivery_in_two_files_counted_once (tests.test_merge.MergeTest.test_same_delivery_in_two_files_counted_once) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

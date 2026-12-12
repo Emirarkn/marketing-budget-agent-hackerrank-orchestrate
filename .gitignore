@@ -1,0 +1,9 @@
+.env
+.env.*
+secrets/
+*.pem
+.claude/settings.local.json
+.claude/state/
+__pycache__/
+dist/
+*.log
