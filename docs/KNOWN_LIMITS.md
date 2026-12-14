@@ -1,0 +1,8 @@
+# Known limits
+
+1. **"Cross-check this unit" rule.** `agent/allocate.py` treats a unit whose in-force limit row starts with "Cross-check this unit" as not cleared to book. This is a prefix rule, not a reading of the artwork. In the official data it appears on 12 limit rows, none in the 37 samples. In six cases it leaves budget unallocated (case_103 $22, case_188 $32, case_236 $25, case_513 $135, case_614 $19, case_625 $27; $260 total); in those the flagged ad does fail its sign-off (wrong CTA, wrong image count, no video, wrong card, animated card). The other six cases carrying the prefix were not checked ad by ad, and the rule would wrongly reject a flagged ad whose artwork meets the conditions.
+2. **Empty creative field.** In about 119 of the 500 submitted rows the creative recommendation was left empty while the rationale text suggests a creative change. Text and structured field are not guaranteed to agree.
+3. **Regex intent.** Whether a request wants a creative change, a new test or an analysis of a finished test is decided with regular expressions tuned on the 37 samples. The model's own reading is only recorded for comparison.
+4. **Pixels are not inspected** by the deterministic path; visual clearance verdicts are recorded offline.
+5. **Live Claude layer measured on the 37 samples only** (Haiku 34/37 and Sonnet 34/37 text checks; failures were numbers in the rationale; earlier runs used Opus). Ledgers are in `code/evaluation/evidence/`. A full 500-case live run was never completed.
+6. **Dataset-dependent tests** skip when the dataset is absent, so a green run without data only covers a small part of the suite.
