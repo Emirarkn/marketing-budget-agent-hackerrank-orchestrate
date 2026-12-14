@@ -1,0 +1,13 @@
+/dataset/
+/output.csv
+/log.txt
+code/traces/
+code/.llm_cache/
+code/usage_ledger.jsonl
+code/run_summary.json
+code/evaluation/evaluation.md
+code/evaluation/edge_audit.md
+__pycache__/
+.env
+code/intent_disagreements.json
+code/usage_ledger_intent.jsonl

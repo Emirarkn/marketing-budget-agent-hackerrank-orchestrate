@@ -1,0 +1,5 @@
+# Held-out check (honest status)
+
+A random third of the 37 worked samples was drawn with a fixed seed (`random.seed(20261212)`, 12 cases: case_01, 07, 11, 18, 19, 20, 21, 26, 31, 32, 636, 637) and scored separately by `python3 code/evaluation/main.py --gold dataset/sample_output.csv` on that subset: allocation + unallocated 12/12, decision metrics 12/12, analyzed comparison ids 12/12, proposed test present 12/12; creative recommendation present 11/12 and creative ad id correct 3/4 (case_32 is a still-image case the model-off path cannot read).
+
+This is NOT a true held-out result. The rules (limit selection, pooling, cap handling, regex intents) were developed while looking at all 37 samples, so these 12 were already seen. The only evidence for the other 463 cases is internal consistency: the independent evaluator recomputes every metric from raw rows (500/500) and `edge_audit.py` finds no inconsistent rows. A true held-out needs answers the author has not seen; ask the independent reviewer (Codex card C-002) to supply cases with expected results.
